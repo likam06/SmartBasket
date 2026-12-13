@@ -24,7 +24,7 @@ const check = (ok, what, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what +
   try {
     await new Promise(r => setTimeout(r, 800));
     b = await chromium.launch();
-    const ctx = await b.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 1 });
+    const ctx = await b.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 1, locale: 'ru-RU' }); // язык интерфейса берётся из языка браузера
     // «сегодня» в браузере = дата каталога из seed/, чтобы акции в нём не считались истёкшими
     await ctx.clock.setFixedTime(new Date(cat.updated + 'T10:00:00'));
     const pg = await ctx.newPage(); const errs = [];
