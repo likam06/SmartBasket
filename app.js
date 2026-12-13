@@ -1,4 +1,4 @@
-/* SmartBasket AI — логика приложения */
+/* SmartBasket — логика приложения */
 {
 'use strict';
 /* ---------- язык интерфейса: ru (исходный), ro, en ---------- */
@@ -1055,7 +1055,7 @@ V.onb = () => {
   const dots = `<div class="dots" aria-label="${tr('Шаг {0} из {1}', s + 1, 5)}">${[0, 1, 2, 3, 4].map(i => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>`;
   let body = '';
   if (s === 0) body = `<div class="chips" role="group" aria-label="${tr('Язык интерфейса')}" style="margin-bottom:14px">${LANGS.map(k => `<button class="chip" data-a="uiLang" data-v="${k}" aria-pressed="${k === LANG}" lang="${k}">${I18N.ru.langs[k]}</button>`).join('')}</div>
-<h1>${tr('Питаемся вкусно и в рамках бюджета')}</h1><p class="mut">${tr('Задайте бюджет и предпочтения — SmartBasket AI составит меню на неделю и покажет, что, где и почём купить.')}</p>
+<h1>${tr('Питаемся вкусно и в рамках бюджета')}</h1><p class="mut">${tr('Задайте бюджет и предпочтения — SmartBasket составит меню на неделю и покажет, что, где и почём купить.')}</p>
 <p class="sm mut">${cloud === 'cloud' ? tr('Отдельная регистрация не нужна: профиль сохранится приватно в вашем аккаунте Claude.') : cloud === 'local' ? tr('Профиль сохранится в этом браузере.') : tr('Подключаю хранилище аккаунта…')}</p>
 <label class="f"><span>${tr('Как вас зовут')}</span><input id="o-name" data-d="name" value="${esc(D.name)}" autocomplete="given-name"></label>
 <div class="grid2"><label class="f"><span>${tr('Страна')}</span><select id="o-country" data-d="country">${Object.entries(COUNTRIES).map(([k, x]) => `<option value="${k}" ${k === D.country ? 'selected' : ''}>${tr(x.n)}</option>`).join('')}</select></label>
@@ -1366,7 +1366,7 @@ A.pAlg = d => { const a = S.profile.alg, i = a.indexOf(d.v); if (i >= 0) a.splic
 A.pBudget = d => { S.profile.budget = +d.v; save('state'); render(); };
 function flagPlan() { let n = 0; forEachMeal((d, t, s) => { if (s.r && check(s.r).length) n++; }); if (n) toast(tr('Блюд в текущем меню, которые нарушают новые ограничения: {0}. Замените их или составьте меню заново', n)); }
 A.exportData = async () => {
-  const txt = JSON.stringify({ app: 'SmartBasket AI', exported: today(), ...DOCS.state(), ...DOCS.plan(), ...DOCS.prices(), hist: S.hist, favs: S.favs }, null, 1);
+  const txt = JSON.stringify({ app: 'SmartBasket', exported: today(), ...DOCS.state(), ...DOCS.plan(), ...DOCS.prices(), hist: S.hist, favs: S.favs }, null, 1);
   try { await navigator.clipboard.writeText(txt); toast(tr('Данные скопированы в буфер обмена')); } catch { sheet(`<h2 tabindex="-1">${tr('Ваши данные')}</h2><textarea rows="14" readonly>${esc(txt)}</textarea>`); }
 };
 A.resetAsk = () => sheet(`<h2 tabindex="-1">${tr('Удалить все данные?')}</h2><p>${tr('Профиль, меню, цены, историю и избранное нельзя будет восстановить.')}</p><div class="acts"><button class="btn pri" data-a="resetGo">${tr('Удалить')}</button><button class="btn" data-a="close">${tr('Отмена')}</button></div>`);
@@ -1416,7 +1416,7 @@ async function sendChat(text) {
   U.chat.push({ role: 'user', content: text });
   const { L, R } = calc(), di = dayIdx();
   const menu = []; forEachMeal((d, t, s) => { if (s.r) menu.push(`${d}-${t}: «${s.r.t}» ≈ ${Math.round(rCost(s.r).c)}`); else if (s.same) menu.push(`${d}-${t}: остатки ${s.same}`); });
-  const rules = `Ты — ассистент приложения SmartBasket AI: планирование питания семьи и покупок. Отвечай кратко и дружелюбно, на языке: ${LRU[LANG]} (на том языке, на котором пишет пользователь, если он пишет на другом).
+  const rules = `Ты — ассистент приложения SmartBasket: планирование питания семьи и покупок. Отвечай кратко и дружелюбно, на языке: ${LRU[LANG]} (на том языке, на котором пишет пользователь, если он пишет на другом).
 Ты можешь менять меню. Ответь ТОЛЬКО JSON: {"reply":"текст для пользователя","actions":[…]}.
 Действия:
 - {"replace":{"d":0,"type":"dinner","r":{рецепт}}} — заменить блюдо (d: 0 понедельник … 6 воскресенье);

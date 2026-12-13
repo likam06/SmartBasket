@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SmartBasket AI: читает акции Kaufland Moldova с официальной страницы предложений.
+"""SmartBasket: читает акции Kaufland Moldova с официальной страницы предложений.
 Данные берутся из структурированного блока страницы (window.SSR → offerData), с датами действия акций.
 Печатает JSON: {"source","fetched","offers":[{id,title,subtitle,unit,price,old,discount,base,from,to,card,category}]}
 Запуск: python3 -I kaufland.py > offers.json   (или: python3 -I kaufland.py saved_page.html)"""

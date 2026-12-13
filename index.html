@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SmartBasket AI</title>
+<title>SmartBasket</title>
 <meta name="claude:search" content="Планировщик питания и покупок на неделю: задайте бюджет, состав семьи, аллергии и магазины, и ИИ составит меню с рецептами и единый список покупок с ценами. Фото блюд с Pexels, КБЖУ и цена за порцию в рецептах. Каталог цен магазинов Молдовы (акции Kaufland и др.) обновляется автоматически дважды в неделю, показывает разницу цен между магазинами. Учитывает продукты дома, хранит историю расходов. Интерфейс на русском, румынском и английском (Planificator de mese și cumpărături / weekly meal planner and grocery list). Похоже на meal planner, умный список покупок и семейный бюджет на еду.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +21,6 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 claude-header{display:flex;align-items:center;gap:12px;padding:8px max(16px,4vw);min-height:56px;border-bottom:1px solid var(--line);flex:none}
 .brand{font:700 18px/1 Unbounded,Onest,sans-serif;color:var(--ink);text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
-.brand b{color:var(--tm);font-weight:700}
 .sync{font-size:13px;color:var(--mut);margin-inline-start:auto;text-align:end}
 main{flex:1;overflow-y:auto;overflow-x:hidden}
 .wrap{max-width:900px;margin:0 auto;padding:18px max(16px,4vw) 36px}
@@ -219,10 +218,10 @@ td small{display:block;color:var(--mut);font-size:13px}
 </head>
 <body>
 <claude-header>
-  <a class="brand" href="#home">SmartBasket <b>AI</b></a>
+  <a class="brand" href="#home">SmartBasket</a>
   <span id="sync" class="sync"></span>
 </claude-header>
-<main id="view"><div class="boot" data-i18n="Загружаю SmartBasket AI…">Загружаю SmartBasket AI…</div></main>
+<main id="view"><div class="boot" data-i18n="Загружаю SmartBasket…">Загружаю SmartBasket…</div></main>
 <nav id="tabs" aria-label="Разделы" data-i18n-aria="Разделы">
   <a href="#home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="Главная">Главная</span></a>
   <a href="#plan"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-i18n="План">План</span></a>
