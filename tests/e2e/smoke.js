@@ -1,0 +1,102 @@
+// Сквозная проверка SmartBasket AI в браузере (Playwright, ширина телефона 400 px).
+// ИИ и база артефакта подменены (mock-claude.js, mock-db.js), каталог и фото берутся из seed/.
+// Запуск из корня репозитория: node tests/e2e/smoke.js   (скриншоты — в tests/e2e/out/)
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '../..');
+const out = path.join(__dirname, 'out');
+const port = +process.env.PORT || 8765;
+const lib = JSON.parse(fs.readFileSync(path.join(root, 'seed/photos.json'), 'utf8'));
+const cat = JSON.parse(fs.readFileSync(path.join(root, 'seed/catalog_kaufland.json'), 'utf8'));
+// вместо фото из хранилища артефакта — картинка 1×1, чтобы не хранить снимки в репозитории
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+
+const fails = [];
+const check = (ok, what, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what + (got !== undefined ? ' → ' + JSON.stringify(got) : '')); if (!ok) fails.push(what); };
+
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const srv = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
+  let b;
+  try {
+    await new Promise(r => setTimeout(r, 800));
+    b = await chromium.launch();
+    const ctx = await b.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 1 });
+    // «сегодня» в браузере = дата каталога из seed/, чтобы акции в нём не считались истёкшими
+    await ctx.clock.setFixedTime(new Date(cat.updated + 'T10:00:00'));
+    const pg = await ctx.newPage(); const errs = [];
+    pg.on('pageerror', e => errs.push('pageerror: ' + e.message));
+    pg.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errs.push('console: ' + m.text()); });
+    await ctx.addInitScript({ path: path.join(__dirname, 'mock-claude.js') });
+    await ctx.addInitScript({ path: path.join(__dirname, 'mock-db.js') });
+    await ctx.addInitScript(([c, l]) => { if (!localStorage.getItem('__mockdb')) localStorage.setItem('__mockdb', JSON.stringify({ 'catalog/kaufland': c, 'catalog/_meta': { updated: c.updated, schedule: 'пн и чт утром' }, 'photos/library': l })); }, [cat, lib]);
+    await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+    await ctx.route('**/_blob/**', r => r.fulfill({ body: PNG, contentType: 'image/png' }));
+
+    await pg.goto(`http://127.0.0.1:${port}/index.html`); await pg.waitForTimeout(500);
+    // регистрация: имя, магазины Linella + Kaufland
+    await pg.fill('#o-name', 'Анна'); for (let i = 0; i < 3; i++) await pg.click('text=Далее');
+    await pg.click('button.chip:has-text("Linella")'); await pg.click('button.chip:has-text("Kaufland")');
+    await pg.click('text=Далее'); await pg.click('text=Готово');
+    // меню на неделю
+    await pg.click('button:has-text("Составить меню на неделю")'); await pg.click('button[data-a=gen]');
+    await pg.waitForTimeout(2000);
+    await pg.click('button[data-a=day][data-d="1"]'); await pg.waitForTimeout(500);
+    await pg.screenshot({ path: path.join(out, 'plan.png'), fullPage: true });
+    const tue = await pg.$$eval('.plan-grid .ph img', e => e.map(x => x.alt));
+    check(tue.includes('Омлет с помидорами'), 'фото у омлета во вторник', tue);
+    const kb = await pg.textContent('.daykb').catch(() => '');
+    check(/ккал на человека/.test(kb), 'КБЖУ за день', kb);
+    const costs = await pg.$$eval('.plan-grid .cost', e => e.map(x => x.textContent.trim()));
+    check(costs.some(c => /порц/.test(c)), 'цена блюда и порции на карточке', costs[0]);
+    const plan = await pg.evaluate(() => JSON.parse(localStorage.getItem('smartbasket.v1')).plan.plan.days);
+    check(plan[0].m.breakfast.r.ph == null, 'фото с мясом не дано овсянке');
+    check(plan[4].m.lunch.r.ph == null, 'фото плова с говядиной не дано плову с курицей');
+
+    // рецепт: подпись автора, КБЖУ, стоимость
+    await pg.click('.plan-grid .mc:has-text("Омлет") button[data-a=recipe] >> nth=0'); await pg.waitForTimeout(500);
+    await pg.screenshot({ path: path.join(out, 'recipe.png') });
+    const cr = await pg.textContent('#sheet .cr').catch(() => '');
+    const href = await pg.getAttribute('#sheet a.cr', 'href').catch(() => '');
+    check(/^Фото: .+ \/ Pexels$/.test(cr.trim()) && /^https:\/\/www\.pexels\.com\/photo\//.test(href), 'подпись автора со ссылкой на Pexels', cr);
+    check(/ккал/.test(await pg.textContent('#sheet .kbju').catch(() => '')), 'КБЖУ в рецепте');
+    const rc = await pg.textContent('#sheet .rc-cost').catch(() => '');
+    check(/всё блюдо/.test(rc) && /1 порция/.test(rc), 'стоимость блюда и порции рядом', rc);
+    await pg.click('#sheet .x');
+
+    // магазины: каталог и разница цен
+    await pg.click('nav a[href="#stores"]'); await pg.waitForTimeout(300);
+    await pg.screenshot({ path: path.join(out, 'stores.png'), fullPage: true });
+    check(/Каталог обновляется автоматически/.test(await pg.textContent('.catinfo').catch(() => '')), 'блок каталога цен');
+    await pg.click('button[data-a=addPrice] >> text=Ввести цену вручную');
+    await pg.selectOption('#sheetBody select[data-rv="0.i"]', 'milk'); await pg.waitForTimeout(100);
+    await pg.selectOption('#rv-store', 'Linella');
+    await pg.fill('#sheetBody input[data-rv="0.price"]', '21.5'); await pg.click('button[data-a=saveRev]'); await pg.waitForTimeout(300);
+    await pg.click('button[data-a=cs][data-s="Kaufland"]'); await pg.waitForTimeout(200);
+    const rows = await pg.$$eval('.sv li', rs => rs.map(r => r.innerText.replace(/\s+/g, ' ')));
+    check(rows.some(r => /Яйца .*MDL\/шт.*акция/.test(r)), 'цена из каталога Kaufland с акцией', rows.find(r => /Яйца/.test(r)));
+    check(rows.some(r => /Молоко.*дешевле/.test(r)), 'разница с Linella по молоку', rows.find(r => /Молоко/.test(r)));
+    await pg.evaluate(() => document.querySelector('.sv').scrollIntoView());
+    await pg.screenshot({ path: path.join(out, 'store-view.png') });
+
+    // аллергия на яйца прячет фото омлета
+    await pg.click('nav a[href="#profile"]'); await pg.click('button.chip:has-text("яйца")'); await pg.waitForTimeout(200);
+    await pg.click('nav a[href="#plan"]'); await pg.click('button[data-a=day][data-d="1"]'); await pg.waitForTimeout(300);
+    const tue2 = await pg.$$eval('.plan-grid .ph img', e => e.map(x => x.alt));
+    check(!tue2.includes('Омлет с помидорами'), 'фото омлета скрыто при аллергии на яйца', tue2);
+
+    const w = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    check(w[0] <= w[1], 'нет горизонтальной прокрутки на 400 px', w);
+    check(!errs.length, 'нет ошибок на странице', errs);
+  } catch (e) {
+    check(false, 'сценарий прошёл без исключений', String(e.message || e).split('\n')[0]);
+  } finally {
+    if (b) await b.close();
+    srv.kill();
+  }
+  console.log(fails.length ? `\nНе прошло: ${fails.length}` : '\nВсё прошло');
+  process.exit(fails.length ? 1 : 0);
+})();

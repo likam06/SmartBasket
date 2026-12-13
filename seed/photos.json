@@ -1,0 +1,437 @@
+{
+"updated": "2026-12-13",
+"note": "Фото с Pexels (бесплатная лицензия Pexels). Автор указан по странице фото на pexels.com; ok:'search' — автор взят из описания страницы через поиск, ok:'api' — подтверждён через Pexels API. need — основные продукты, которые должны быть в рецепте (каждая группа — любой из).",
+"items": [
+{
+"id": "px1350509",
+"u": "/_blob/f2e7c517f5cea6b38a8fb72294f0bb45",
+"t": "Борщ",
+"d": "красный борщ с зеленью в чёрной тарелке; рядом хлеб, сметана и рулетики сала",
+"k": [
+"борщ",
+"свекольник"
+],
+"tg": [
+"meat"
+],
+"by": "Valeria Boltneva",
+"pg": "https://www.pexels.com/photo/bowl-of-red-soup-1350509/",
+"ok": "search",
+"need": [
+"beet"
+]
+},
+{
+"id": "px8599740",
+"u": "/_blob/02b234b4bff79f15165a5c9112815e8e",
+"t": "Борщ со сметаной",
+"d": "красный борщ со сметаной и укропом в белой миске",
+"k": [
+"борщ",
+"постный борщ",
+"украинский борщ"
+],
+"tg": [
+"milk"
+],
+"by": "Polina Tankilevitch",
+"pg": "https://www.pexels.com/photo/white-ceramic-bowl-with-red-soup-8599740/",
+"ok": "search",
+"need": [
+"beet"
+]
+},
+{
+"id": "px9553315",
+"u": "/_blob/630195e285fb401c03b7d50dfe223889",
+"t": "Плов с говядиной",
+"d": "плов: рис с морковью, кусками говядины и головкой чеснока на большом блюде",
+"k": [
+"плов",
+"рис с мясом"
+],
+"tg": [
+"meat"
+],
+"by": "Алексей Вечерин",
+"pg": "https://www.pexels.com/photo/close-up-of-holding-delicious-food-on-a-plate-9553315/",
+"ok": "search",
+"need": [
+[
+"beef",
+"pork"
+],
+"rice",
+"carrot"
+]
+},
+{
+"id": "px1321882",
+"u": "/_blob/84960bad2f536f9fc89cc7c9b4389041",
+"t": "Сырники со сметаной",
+"d": "сырники с сахарной пудрой, сметаной и клубникой",
+"k": [
+"сырники",
+"творожники"
+],
+"tg": [
+"milk",
+"egg",
+"gluten"
+],
+"by": "Valeria Boltneva",
+"pg": "https://www.pexels.com/photo/tasty-cottage-cheese-pancakes-with-strawberries-and-sour-cream-sauce-1321882/",
+"ok": "search",
+"need": [
+"cottage"
+]
+},
+{
+"id": "px15435101",
+"u": "/_blob/c7f42747985f16fa350d2be635144113",
+"t": "Сырники с ягодами",
+"d": "стопка сырников с малиной и ежевикой, сахарная пудра",
+"k": [
+"сырники",
+"творожники"
+],
+"tg": [
+"milk",
+"egg",
+"gluten"
+],
+"by": "Rodion Kutsaiev",
+"pg": "https://www.pexels.com/photo/cottage-cheese-pancakes-15435101/",
+"ok": "search",
+"need": [
+"cottage"
+]
+},
+{
+"id": "px3233281",
+"u": "/_blob/fdc3a4dda9e1f00b7986af4f48c7526d",
+"t": "Овсяная каша с малиной",
+"d": "овсяная каша в белых мисках с малиной, рядом бутылка молока",
+"k": [
+"овсянка",
+"овсяная каша"
+],
+"tg": [
+"gluten"
+],
+"by": "Anastasia Belousova",
+"pg": "https://www.pexels.com/photo/oatmeal-on-bowls-topped-with-raspberries-3233281/",
+"ok": "search",
+"need": [
+"oats"
+]
+},
+{
+"id": "px5604832",
+"u": "/_blob/2eb85c746affd1375b1ae4c7a64b58fd",
+"t": "Овсянка с ягодами",
+"d": "овсяная каша с клубникой, голубикой и малиной, вид сверху",
+"k": [
+"овсянка",
+"овсяная каша",
+"каша с ягодами"
+],
+"tg": [
+"gluten"
+],
+"by": "thea a",
+"pg": "https://www.pexels.com/photo/oatmeal-with-fresh-berry-fruits-in-a-bowl-5604832/",
+"ok": "search",
+"need": [
+"oats"
+]
+},
+{
+"id": "px5822620",
+"u": "/_blob/93d3bfca7eba38c7952d498db56ceb9d",
+"t": "Густой куриный суп с сухариками",
+"d": "густой куриный суп с волокнами курицы, сухариками и зелёным луком",
+"k": [
+"куриный суп",
+"суп-пюре с курицей"
+],
+"tg": [
+"meat",
+"gluten"
+],
+"by": "Nonik Yench",
+"pg": "https://www.pexels.com/photo/close-up-of-chicken-soup-bowl-5822620/",
+"ok": "search",
+"need": [
+[
+"chicken_fillet",
+"chicken_thigh",
+"chicken_whole"
+]
+]
+},
+{
+"id": "px16696798",
+"u": "/_blob/0a50474f5fa80206fd0240086efe8857",
+"t": "Котлета с картофельным пюре",
+"d": "куриная котлета в панировке с картофельным пюре и зеленью",
+"k": [
+"котлета",
+"котлеты с пюре",
+"куриная котлета"
+],
+"tg": [
+"meat",
+"gluten",
+"egg",
+"milk"
+],
+"by": "Nadin Sh",
+"pg": "https://www.pexels.com/photo/a-homemade-cutlet-on-a-plate-16696798/",
+"ok": "search",
+"need": [
+[
+"chicken_fillet",
+"chicken_thigh",
+"mince",
+"turkey"
+],
+"potato"
+]
+},
+{
+"id": "px18178737",
+"u": "/_blob/b5414e0fd9900f427beabe28d974f857",
+"t": "Омлет",
+"d": "омлет на белой тарелке, ломтик хлеба, кружок помидора и кофе",
+"k": [
+"омлет",
+"яичница"
+],
+"tg": [
+"egg"
+],
+"by": "Rexy Verbo",
+"pg": "https://www.pexels.com/photo/an-omelette-on-a-plate-18178737/",
+"ok": "search",
+"need": [
+"eggs"
+]
+},
+{
+"id": "px29186451",
+"u": "/_blob/0f686f6ebad18f5e563352340ad3823b",
+"t": "Омлет с тостом",
+"d": "омлет с поджаренным хлебом и соусами на голубой тарелке",
+"k": [
+"омлет",
+"омлет с тостом"
+],
+"tg": [
+"egg",
+"gluten"
+],
+"by": "Anh Nguyen",
+"pg": "https://www.pexels.com/photo/delicious-breakfast-omelette-with-toast-on-a-plate-29186451/",
+"ok": "search",
+"need": [
+"eggs",
+[
+"bread",
+"lavash"
+]
+]
+},
+{
+"id": "px4589139",
+"u": "/_blob/b018b7e3d29973c0054af34aae4cb994",
+"t": "Курица, запечённая с картофелем",
+"d": "запечённые кусочки курицы с картофелем дольками на противне, петрушка",
+"k": [
+"курица с картофелем",
+"запечённая курица",
+"окорочка с картошкой"
+],
+"tg": [
+"meat"
+],
+"by": "ArtHouse Studio",
+"pg": "https://www.pexels.com/photo/cooked-chicken-with-potatoes-on-black-metal-tray-4589139/",
+"ok": "search",
+"need": [
+[
+"chicken_thigh",
+"chicken_whole",
+"chicken_fillet"
+],
+"potato"
+]
+},
+{
+"id": "px14930763",
+"u": "/_blob/7fd6b292d6a3e7f058d52a0a476babb0",
+"t": "Спагетти с мясным соусом",
+"d": "спагетти болоньезе с тёртым сыром в тёмной тарелке",
+"k": [
+"спагетти болоньезе",
+"макароны с фаршем",
+"паста с мясным соусом"
+],
+"tg": [
+"meat",
+"gluten",
+"milk"
+],
+"by": "Shameel mukkath",
+"pg": "https://www.pexels.com/photo/a-plate-of-spaghetti-with-meat-sauce-and-parmesan-14930763/",
+"ok": "search",
+"need": [
+"pasta",
+[
+"mince",
+"beef",
+"pork"
+]
+]
+},
+{
+"id": "px6120506",
+"u": "/_blob/6c78b3c823d7198482008ec984873c08",
+"t": "Чечевичный суп",
+"d": "густой суп из чечевицы с овощами и тёртым сыром",
+"k": [
+"чечевичный суп",
+"суп из чечевицы"
+],
+"tg": [
+"milk"
+],
+"by": "Alesia Kozik",
+"pg": "https://www.pexels.com/photo/lentil-soup-in-gray-ceramic-bowl-6120506/",
+"ok": "search",
+"need": [
+"lentils"
+]
+},
+{
+"id": "px15059716",
+"u": "/_blob/875993b71f10ab4177c0ed0c31fb6275",
+"t": "Салат из огурцов и перца",
+"d": "огурцы и красный перец кусочками в бирюзовой миске",
+"k": [
+"овощной салат",
+"салат из огурцов"
+],
+"tg": [],
+"by": "Collab Media",
+"pg": "https://www.pexels.com/photo/salad-of-cucumber-and-tomato-15059716/",
+"ok": "search",
+"need": [
+"cucumber"
+]
+},
+{
+"id": "px2126576",
+"u": "/_blob/980c70f59818433b36c74024ae0b4fcd",
+"t": "Салат из огурцов и помидоров",
+"d": "огурцы, помидоры и перец в белой миске",
+"k": [
+"овощной салат",
+"салат из огурцов и помидоров",
+"летний салат"
+],
+"tg": [],
+"by": "Markus Spiske",
+"pg": "https://www.pexels.com/photo/sliced-cucumber-on-white-ceramic-bowl-2126576/",
+"ok": "search",
+"need": [
+"cucumber",
+"tomato"
+]
+},
+{
+"id": "px9269369",
+"u": "/_blob/2f70c43e8904c1c8f85bf0e4abef621d",
+"t": "Гречневая каша",
+"d": "рассыпчатая гречка в большом котелке",
+"k": [
+"гречка",
+"гречневая каша"
+],
+"tg": [],
+"by": "Mikhail Nilov",
+"pg": "https://www.pexels.com/photo/buckwheat-groats-meal-in-a-military-cooking-pot-9269369/",
+"ok": "search",
+"need": [
+"buckwheat"
+]
+},
+{
+"id": "px13788765",
+"u": "/_blob/33f2be38de46eff76bab173393b70fcf",
+"t": "Тыквенный крем-суп",
+"d": "оранжевый крем-суп из тыквы со сливками и микрозеленью",
+"k": [
+"тыквенный суп",
+"крем-суп из тыквы",
+"суп-пюре"
+],
+"tg": [
+"milk"
+],
+"by": "She Eats",
+"pg": "https://www.pexels.com/photo/cream-soup-in-a-bowl-13788765/",
+"ok": "search",
+"need": [
+"pumpkin"
+]
+},
+{
+"id": "px16699418",
+"u": "/_blob/3d66690d5e2ddec47f3c774cc9d88979",
+"t": "Овощное рагу",
+"d": "рагу из перца, помидоров и овощей в чугунной форме",
+"k": [
+"овощное рагу",
+"рагу",
+"лечо"
+],
+"tg": [],
+"by": "Marcelo Verfe",
+"pg": "https://www.pexels.com/photo/a-vegetable-stew-in-a-dish-16699418/",
+"ok": "search",
+"need": [
+[
+"pepper",
+"zucchini",
+"eggplant"
+],
+"tomato"
+]
+},
+{
+"id": "px27846446",
+"u": "/_blob/abaac347b4e7c1da49c1f7932ef62eb1",
+"t": "Тушёное мясо с картофелем",
+"d": "тушёная свинина в густом соусе с картофелем и петрушкой",
+"k": [
+"жаркое",
+"тушёная свинина",
+"мясо с картошкой"
+],
+"tg": [
+"meat"
+],
+"by": "Kuiyibo Campos",
+"pg": "https://www.pexels.com/photo/a-bowl-of-stew-with-potatoes-and-carrots-27846446/",
+"ok": "search",
+"need": [
+[
+"pork",
+"beef"
+],
+"potato"
+]
+}
+]
+}
