@@ -76,7 +76,19 @@ const moneyC = (n, c) => num(Math.round(+n || 0)) + '\u00a0' + (CURS.includes(c)
 const unitOf = k => PM[k]?.u || S.prices[Object.keys(S.prices).find(x => x.startsWith(k + '|'))]?.u || 'kg';
 const ICON = {
   swap: '<svg class="i" viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>',
-  heart: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.6A5.2 5.2 0 0 1 12 6.3a5.2 5.2 0 0 1 9.3 5.1C19 15.6 12 20 12 20z"/></svg>'
+  heart: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.6A5.2 5.2 0 0 1 12 6.3a5.2 5.2 0 0 1 9.3 5.1C19 15.6 12 20 12 20z"/></svg>',
+  clock: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  flame: '<svg class="i" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-7-2.8-7-6.6 0-3.4 2.4-5.6 4-7.9.4 1.9 1.4 3 2.6 3.6C11.4 7 12.6 4.6 15 3c-.2 2.6 1 4.6 2.4 6.4a7.3 7.3 0 0 1 1.6 5C19 18.2 15.9 21 12 21z"/></svg>',
+  serv: '<svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3.2 2.8-5 5.5-5s4.8 1.8 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.3c1.6.7 2.6 2.3 3 4.7"/></svg>',
+  repeat: '<svg class="i" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 12v-2a4 4 0 0 1 4-4h12"/><path d="M7 21l-3-3 3-3"/><path d="M20 12v2a4 4 0 0 1-4 4H4"/></svg>',
+  leaf: '<svg class="i" viewBox="0 0 24 24"><path d="M5 20c0-9 5.5-15 15-15 0 9.5-6 15-14 15z"/><path d="M5 20c3.5-4.5 7-7.3 10.5-9"/></svg>',
+  tag: '<svg class="i" viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg>',
+  box: '<svg class="i" viewBox="0 0 24 24"><path d="M3 7.5l9-4.5 9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg>',
+  globe: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>',
+  chev: '<svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  ok: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.5L16 9.5"/></svg>',
+  warn: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V13M12 16.5v.01"/></svg>',
+  spark: '<svg class="i" viewBox="0 0 24 24"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>'
 };
 
 /* ---------- состояние ---------- */
@@ -196,40 +208,25 @@ async function connectAI() {
 }
 function syncLabel() {
   const el = $('#sync'); if (!el) return;
-  el.textContent = { cloud: tr('Сохранено в аккаунте'), local: tr('Сохранено в этом браузере'), slow: tr('Хранилище отвечает медленно'), connecting: tr('Подключение…') }[cloud] || '';
+  const t = { cloud: tr('Сохранено в аккаунте'), local: tr('Сохранено в этом браузере'), slow: tr('Хранилище отвечает медленно'), connecting: tr('Подключение…') }[cloud] || '';
+  el.dataset.s = cloud; el.title = t; el.innerHTML = t ? `<i aria-hidden="true"></i><span class="stxt">${esc(t)}</span>` : '';
 }
 
 /* ---------- иллюстрации блюд ---------- */
 function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const f1 = n => Math.round(n * 10) / 10;
-function blob(cx, cy, r, R, sq = .78) {
-  const n = 8, pts = [];
-  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + R(); const rr = r * (0.8 + R() * 0.34); pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * sq]); }
-  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  const s = mid(pts[n - 1], pts[0]); let d = `M${f1(s[0])} ${f1(s[1])}`;
-  for (let k = 0; k < n; k++) { const m = mid(pts[k], pts[(k + 1) % n]); d += `Q${f1(pts[k][0])} ${f1(pts[k][1])} ${f1(m[0])} ${f1(m[1])}`; }
-  return d + 'Z';
-}
 const SKIP_ART = ['salt', 'spices', 'oil', 'olive_oil', 'sugar', 'vinegar', 'soy_sauce'];
+/* Запасная картинка, когда фото нет: спокойный фон, контур тарелки и цвета главных ингредиентов */
 function plate(r) {
-  const h = hash(r ? r.t : 'empty'), R = rng(h), bg = `var(--pb${h % 5})`;
-  let food = '';
+  const h = hash(r ? r.t : 'empty'), bg = `var(--pb${h % 5})`;
+  let dots = '';
   if (r) {
-    const items = r.ing.filter(x => !SKIP_ART.includes(x.i)).map(x => { const p = PM[x.i]; return { c: p?.col || '#c8a27a', w: toBase(p, x.q, x.u) * (p?.u === 'pcs' ? (p.w || .1) : 1), i: x.i }; })
-      .sort((a, b) => b.w - a.w).slice(0, 5);
-    const spots = [[94, 82, 27], [124, 70, 17], [118, 98, 16], [70, 66, 15], [72, 98, 14]];
-    items.forEach((it, k) => {
-      const [cx, cy, rr] = spots[k]; const d = blob(cx, cy, rr, R);
-      food += `<path d="${d}" fill="#000" opacity=".16" transform="translate(2 3)"/><path d="${d}" fill="${it.c}"/><path d="${blob(cx - rr * .3, cy - rr * .32, rr * .42, R)}" fill="#fff" opacity=".28"/>`;
-      for (let j = 0; j < 4; j++) food += `<ellipse cx="${f1(cx + (R() - .5) * rr)}" cy="${f1(cy + (R() - .5) * rr * .6)}" rx="1.6" ry="1.1" fill="#000" opacity=".13"/>`;
-    });
-    if (r.ing.some(x => x.i === 'greens')) for (let j = 0; j < 6; j++) { const x = 70 + R() * 60, y = 64 + R() * 34; food += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="3.4" ry="1.6" transform="rotate(${Math.round(R() * 180)} ${f1(x)} ${f1(y)})" fill="#3d8a33"/>`; }
+    const cols = r.ing.filter(x => !SKIP_ART.includes(x.i)).map(x => { const p = PM[x.i]; return { c: p?.col || '#c8a27a', w: toBase(p, x.q, x.u) * (p?.u === 'pcs' ? (p.w || .1) : 1) }; })
+      .sort((a, b) => b.w - a.w).slice(0, 4);
+    const at = [[-17, -5], [-2, 11], [13, -7], [3, -18]];
+    cols.forEach((it, k) => { const [dx, dy] = at[k]; dots += `<circle cx="${100 + dx}" cy="${75 + dy}" r="${[12, 10, 9, 7][k]}" fill="${it.c}" opacity=".8"/>`; });
   }
-  return `<svg class="plate" viewBox="0 0 200 150" role="img" aria-label="${esc(r ? tr('Иллюстрация блюда: {0}', r.t) : tr('Пустая тарелка'))}"><rect width="200" height="150" fill="${bg}"/>
-<ellipse cx="106" cy="90" rx="74" ry="52" fill="#000" opacity=".13"/><ellipse cx="100" cy="80" rx="74" ry="52" fill="#fbfaf6"/><ellipse cx="100" cy="82" rx="56" ry="38" fill="#efebe2"/>
-<path d="M33 70 A74 52 0 0 1 118 28.6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>${food}
-<g fill="var(--metal)"><rect x="184" y="44" width="5" height="78" rx="2.5"/><rect x="180" y="26" width="2" height="22" rx="1"/><rect x="185.5" y="26" width="2" height="22" rx="1"/><rect x="191" y="26" width="2" height="22" rx="1"/><path d="M180 44h13v4a6 6 0 0 1-13 0z"/><path d="M12 24c6 4 7 26 6 40h-5z"/><rect x="12.5" y="62" width="5" height="62" rx="2.5"/></g></svg>`;
+  return `<svg class="plate" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(r ? tr('Иллюстрация блюда: {0}', r.t) : tr('Пустая тарелка'))}"><rect width="200" height="150" fill="${bg}"/>
+<circle cx="100" cy="77" r="42" fill="#000" opacity=".05"/><circle cx="100" cy="75" r="42" fill="var(--plate)"/><circle cx="100" cy="75" r="31" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="1.5"/>${dots}</svg>`;
 }
 /* Фото блюда из библиотеки (Pexels) с подписью автора; без подходящего фото — иллюстрация */
 function photoOf(r) {
@@ -238,24 +235,11 @@ function photoOf(r) {
   return p;
 }
 function pic(r, link) {
-  const p = photoOf(r); if (!p) return plate(r);
+  const p = photoOf(r); if (!p) return `<span class="ph">${plate(r)}</span>`;
   const by = esc(p.by || tr('автор не указан'));
   const cr = link && /^https:\/\//.test(p.pg || '') ? `<a class="cr" href="${esc(p.pg)}" target="_blank" rel="noopener noreferrer">${tr('Фото: {0} / Pexels', by)}</a>` : `<span class="cr">${tr('Фото: {0} / Pexels', by)}</span>`;
   return `<span class="ph">${plate(r)}<img src="${esc(p.u)}" alt="${esc(r.t)}" loading="lazy" decoding="async">${cr}</span>`;
 }
-function basket() {
-  return `<svg viewBox="0 0 320 240" role="img" aria-label="${tr('Корзина с продуктами')}"><ellipse cx="164" cy="224" rx="124" ry="11" fill="#000" opacity=".2"/>
-<path d="M74 122C82 22 238 22 246 122" fill="none" stroke="#7a4d22" stroke-width="13" stroke-linecap="round"/><path d="M76 118C85 30 233 30 242 118" fill="none" stroke="#c48a4f" stroke-width="4" stroke-linecap="round"/>
-<g transform="rotate(-26 128 92)"><rect x="66" y="78" width="128" height="28" rx="14" fill="#d18f45"/><rect x="72" y="80" width="116" height="9" rx="4.5" fill="#f3c98a" opacity=".85"/><path d="M94 84l9 17M122 84l9 17M150 84l9 17" stroke="#a8682b" stroke-width="3.5" stroke-linecap="round"/></g>
-<rect x="200" y="56" width="42" height="72" fill="#f7f6f0"/><path d="M200 56l21-18 21 18z" fill="#e4e2d8"/><rect x="200" y="56" width="13" height="72" fill="#000" opacity=".07"/><rect x="204" y="80" width="34" height="20" rx="2" fill="#1d6fb0"/><rect x="209" y="86" width="20" height="3" fill="#fff" opacity=".8"/>
-<path d="M132 118c-6-24 10-38 22-30 2-16 24-16 26 2 14-6 24 10 14 28z" fill="#3f8f3a"/><path d="M140 112c0-14 8-20 16-16" fill="none" stroke="#7cc46a" stroke-width="3" stroke-linecap="round"/>
-<circle cx="182" cy="116" r="23" fill="#e8432e"/><path d="M182 116m-23 0a23 23 0 0 0 40 15" fill="#000" opacity=".12"/><ellipse cx="174" cy="106" rx="7" ry="4.5" fill="#fff" opacity=".35"/><path d="M182 94l4 5 6-2-4 5 3 5-6-2-4 4 0-5-6-2 6-2z" fill="#2f7a2a"/>
-<circle cx="104" cy="120" r="19" fill="#c8312b"/><ellipse cx="98" cy="111" rx="5" ry="3.4" fill="#fff" opacity=".35"/><path d="M104 102c1-6 4-8 7-9" stroke="#5a3a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
-<path d="M50 120H270L248 216H72z" fill="#b8793d"/><path d="M204 132H266L248 216H196z" fill="#000" opacity=".13"/>
-<path d="M48 116H272L268 136H52z" fill="#8a5a2b"/><path d="M52 118H268" stroke="#c48a4f" stroke-width="3"/>
-<path d="M62 158H258M68 184H252M72 206H247" stroke="#8a5a2b" stroke-width="4" opacity=".7"/><path d="M96 136l6 80M130 136l3 80M164 136v80M198 136l-3 80M232 136l-6 80" stroke="#8a5a2b" stroke-width="3" opacity=".45"/></svg>`;
-}
-
 /* ---------- продукты, единицы, ограничения ---------- */
 const ik = x => x.i ? x.i : 'n:' + String(x.n || '').toLowerCase().trim();
 const ingName = x => x.i && PM[x.i] ? PM[x.i].n : String(x.n || '');
@@ -695,7 +679,7 @@ function showOptions() {
   sheet(`<h2 tabindex="-1">${c.free ? tr('Что приготовить из того, что есть') : tr('Замена: {0}, {1}', esc(DAYS[c.d]), esc(MT[c.t].toLowerCase()))}</h2>${slot}
 ${o.map((x, i) => { const rc = rCost(x.r); const dl = c.free ? '' : c.was ? Math.round(rc.c - c.was) : 0;
     return `<div class="opt"><button class="mc-img" data-a="optRecipe" data-i="${i}" aria-label="${tr('Рецепт: {0}', esc(x.r.t))}">${pic(x.r)}</button><div><h3>${esc(x.r.t)}</h3>
-<p class="meta">${metaR(x.r)}</p><p class="cost">${costPer(x.r, rc.c)}${rc.est ? ` <span class="badge b-est">${tr('оценка')}</span>` : ''}${dl ? ` <span class="badge ${dl < 0 ? 'b-ok' : 'b-promo'}">${dl < 0 ? '−' : '+'}${money(Math.abs(dl))}</span>` : ''}</p>
+<p class="meta">${metaCard(x.r)}</p><p class="cost">${costCard(x.r, rc.c)}${rc.est ? `<span class="badge b-est">${tr('оценка')}</span>` : ''}${dl ? ` <span class="badge ${dl < 0 ? 'b-ok' : 'b-promo'}">${dl < 0 ? '−' : '+'}${money(Math.abs(dl))}</span>` : ''}</p>
 ${x.why ? `<p class="sm mut">${esc(x.why)}</p>` : ''}<div class="acts"><button class="btn pri sm" data-a="pickOpt" data-i="${i}">${c.free ? tr('Поставить в план') : tr('Выбрать')}</button><button class="btn sm" data-a="optRecipe" data-i="${i}">${tr('Рецепт')}</button><button class="btn sm" data-a="favOpt" data-i="${i}">${tr('В избранное')}</button></div></div></div>`; }).join('')}`);
 }
 function slotPicker(p) {
@@ -760,8 +744,6 @@ function nutrHTML(r) {
   return `<div class="kbju" role="group" aria-label="${tr('КБЖУ на порцию')}"><div><b>${num(Math.round(o[0]))}</b><span>${tr('ккал')}</span></div><div><b>${num(o[1])}</b><span>${tr('белки, г')}</span></div><div><b>${num(o[2])}</b><span>${tr('жиры, г')}</span></div><div><b>${num(o[3])}</b><span>${tr('углеводы, г')}</span></div></div>
 <p class="sm mut" style="margin:6px 0 0">${tr('КБЖУ на 1 порцию. Всё блюдо: {0} ккал · Б {1} · Ж {2} · У {3} г. Расчёт по средним справочным данным для сырых продуктов', num(Math.round(a[0])), num(a[1]), num(a[2]), num(a[3]))}${n.miss.length ? tr('; без учёта: {0}', esc(n.miss.join(', '))) : ''}.</p>`;
 }
-const costPer = (r, c) => `≈ ${money(c)} · ${money(c / Math.max(1, r.serv))}/${tr('порц.')}`;
-const metaR = r => `${r.min} ${tr('мин')} · ${T.diff[r.diff]} · ${r.serv} ${tr('порц.')} · ${num(kcal1(r))} ${tr('ккал/порц.')}`;
 const isFav = r => S.favs.some(f => f.r.t.toLowerCase() === r.t.toLowerCase());
 function recipeHTML(r, ctx) {
   const costs = r.ing.map(x => toBase(PM[x.i], x.q, x.u) * bestUp(ik(x)).up), mx = costs.indexOf(Math.max(...costs)), rc = rCost(r);
@@ -771,7 +753,7 @@ function recipeHTML(r, ctx) {
   else if (ctx.fav) acts = `${slotPicker('f')}<button class="btn pri" data-a="favToPlan" data-id="${esc(ctx.fav)}">${tr('Поставить в план')}</button><button class="btn" data-a="favDel" data-id="${esc(ctx.fav)}">${tr('Убрать из избранного')}</button>`;
   else if (ctx.opt != null) acts = `<button class="btn pri" data-a="pickOpt" data-i="${ctx.opt}">${tr('Выбрать это блюдо')}</button><button class="btn" data-a="backOpts">${tr('Назад к вариантам')}</button>`;
   return `<div class="rc"><div class="rc-img">${pic(r, true)}</div>
-<p class="mt" style="color:var(--gk);font-weight:700;margin:12px 0 2px">${inPlan ? esc(DAYS[ctx.d] + ' · ' + MT[ctx.t]) : tr('Рецепт')}</p>
+<p class="mt" style="color:var(--pri);font-weight:700;margin:16px 0 4px">${inPlan ? esc(DAYS[ctx.d] + ' · ' + MT[ctx.t]) : tr('Рецепт')}</p>
 <h2 tabindex="-1" style="margin:0 0 6px">${esc(r.t)}</h2>
 <p class="meta">${r.min} ${tr('мин')} · ${T.diff[r.diff]} · ${r.serv} ${plu(r.serv, 'порция|порции|порций')}</p>
 <div class="rc-cost"><div><b>≈ ${money(rc.c)}</b><span>${tr('всё блюдо')}</span></div><div><b>≈ ${money(rc.c / r.serv)}</b><span>${tr('1 порция')}</span></div>${rc.est ? `<span class="badge b-est">${tr('есть оценки цен')}</span>` : `<span class="badge b-ok">${tr('цены подтверждены')}</span>`}</div>
@@ -791,17 +773,26 @@ function openRecipe(r, ctx, onSteps) {
 
 /* ---------- экраны ---------- */
 const V = {};
+/* Время, порции и калории — строкой с иконками */
+const metaCard = r => `<span>${ICON.clock}${r.min} ${tr('мин')}</span><span>${ICON.serv}${r.serv} ${tr('порц.')}</span><span>${ICON.flame}${num(kcal1(r))} ${tr('ккал/порц.')}</span>`;
+const costCard = (r, c) => `<span class="pp">≈ ${money(c / Math.max(1, r.serv))}<small>/${tr('порц.')}</small></span><span>${money(c)} · ${tr('всё блюдо')}</span>`;
+/* То же блюдо уже стоит раньше на неделе (не остатки, а приготовление заново) — первый такой день */
+function firstSame(d, t, r) {
+  const n = r.t.toLowerCase(); let f = null;
+  forEachMeal((dd, tt, sl) => { if (f == null && sl.r && (dd < d || (dd === d && S.plan.meals.indexOf(tt) < S.plan.meals.indexOf(t))) && sl.r.t.toLowerCase() === n) f = dd; });
+  return f;
+}
 function mealCard(d, t, big) {
   const { r, left, err, from } = slotR(d, t);
-  if (!r) return `<article class="mc empty-slot"><div class="mc-img">${plate(null)}</div><div><p class="mt">${MT[t]}</p><h3>${err ? tr('Блюдо убрано') : tr('Блюдо не выбрано')}</h3>${err ? `<p class="sm mut">${esc(err)}</p>` : ''}
+  if (!r) return `<article class="mc empty-slot"><div class="mc-img">${pic(null)}</div><div class="mc-b"><p class="mt">${MT[t]}</p><h3>${err ? tr('Блюдо убрано') : tr('Блюдо не выбрано')}</h3>${err ? `<p class="sm mut">${esc(err)}</p>` : ''}
 ${AI ? `<div class="acts"><button class="btn sm pri" data-a="replace" data-d="${d}" data-t="${t}">${tr('Подобрать блюдо')}</button></div>` : ''}</div></article>`;
   const rc = rCost(r), fv = isFav(r);
-  const rd = left ? from.split('-') : [d, t];
-  return `<article class="mc"><button class="mc-img" data-a="recipe" data-d="${rd[0]}" data-t="${rd[1]}" aria-label="${tr('Рецепт: {0}', esc(r.t))}">${pic(r)}</button><div>
-<p class="mt">${MT[t]}${left ? ' · ' + tr('остатки') : ''}</p><h3>${esc(r.t)}</h3>
-<p class="meta">${left ? `${tr('приготовлено: {0}, {1}', DS[+rd[0]], MT[rd[1]].toLowerCase())} · ${num(kcal1(r))} ${tr('ккал/порц.')}` : metaR(r)}</p>
-<p class="cost">${left ? `<span class="badge b-ok">${tr('без доп. затрат')}</span>` : `${costPer(r, rc.c)}${rc.est ? ` <span class="badge b-est">${tr('оценка')}</span>` : ''}`}</p>
-${big ? `<div class="acts"><button class="btn sm" data-a="recipe" data-d="${rd[0]}" data-t="${rd[1]}">${tr('Рецепт')}</button>${AI ? `<button class="btn sm" data-a="replace" data-d="${d}" data-t="${t}">${tr('Заменить')}</button>` : ''}<button class="btn sm ic" data-a="fav" data-d="${rd[0]}" data-t="${rd[1]}" aria-pressed="${fv}" aria-label="${fv ? tr('Убрать из избранного') : tr('В избранное')}">${ICON.heart}</button></div>` : ''}
+  const rd = left ? from.split('-') : [d, t], go = `data-a="recipe" data-d="${rd[0]}" data-t="${rd[1]}"`, again = left ? null : firstSame(d, t, r);
+  return `<article class="mc${left ? ' left' : ''}"><button class="mc-img" ${go} tabindex="-1" aria-hidden="true">${pic(r)}</button>${left ? `<span class="tag">${ICON.repeat}${tr('Из остатков')}</span>` : ''}<div class="mc-b">
+<p class="mt">${MT[t]}${again != null ? ` <span class="rep">· ${tr('готовим снова, как в {0}', DS[again])}</span>` : ''}</p><h3><button class="mc-t" ${go} aria-label="${tr('Рецепт: {0}', esc(r.t))}">${esc(r.t)}</button></h3>
+<p class="meta">${left ? `<span>${ICON.repeat}${tr('приготовлено: {0}, {1}', DS[+rd[0]], MT[rd[1]].toLowerCase())}</span><span>${ICON.flame}${num(kcal1(r))} ${tr('ккал/порц.')}</span>` : metaCard(r)}</p>
+<p class="cost">${left ? `<span class="badge b-ok">${tr('без доп. затрат')}</span>` : `${costCard(r, rc.c)}${rc.est ? `<span class="badge b-est">${tr('оценка')}</span>` : ''}`}</p>
+${big ? `<div class="acts"><button class="btn sm" ${go}>${tr('Рецепт')}</button>${AI ? `<button class="btn sm" data-a="replace" data-d="${d}" data-t="${t}">${ICON.swap}${tr('Заменить')}</button>` : ''}<button class="btn sm ic" data-a="fav" data-d="${rd[0]}" data-t="${rd[1]}" aria-pressed="${fv}" aria-label="${fv ? tr('Убрать из избранного') : tr('В избранное')}">${ICON.heart}</button></div>` : ''}
 </div></article>`;
 }
 /* Акции из каталога в выбранных магазинах — показываются как уведомления */
@@ -824,38 +815,57 @@ function aiNote() {
   if (AI) return '';
   return `<p class="note">${tr('ИИ‑функции (меню, замены, ассистент, разбор чеков) работают, когда страница открыта в Claude и вы разрешили ей обращаться к Claude.')}</p>`;
 }
+/* Полоса дней недели: общая для главной и плана */
+function dayStrip(pl, sel) {
+  const td = daysBetween(pl.start, today());
+  return `<div class="days" role="group" aria-label="${tr('День недели')}">${DS.map((s, i) => `<button data-a="day" data-d="${i}" aria-pressed="${i === sel}" class="${i === td ? 'today' : ''}">${s}<small>${fmtD(addDays(pl.start, i), { day: 'numeric' })}</small></button>`).join('')}</div>`;
+}
+/* Умные подсказки: каждая ведёт в уже существующее действие приложения */
+function suggestions(over) {
+  const out = [], off = AI ? '' : 'disabled', tile = (cls, attrs, ic, b, sub) => `<button class="sg ${cls}" ${attrs}><span class="si">${ic}</span><b>${b}</b><span>${sub}</span></button>`;
+  if (S.plan) out.push(tile('', `data-a="askChip" data-q="${esc(tr('Что приготовить из остатков?'))}" ${off}`, ICON.leaf, tr('Использовать остатки'), tr('Блюда из того, что осталось после готовки')));
+  const promos = catAlerts().length;
+  out.push(S.plan && over > 0 && AI ? tile('w', 'data-a="optimize"', ICON.tag, tr('Сэкономить на этой неделе'), tr('Корзина больше бюджета на {0}', money(over)))
+    : `<a class="sg w" href="#stores"><span class="si">${ICON.tag}</span><b>${tr('Сэкономить на этой неделе')}</b><span>${promos ? tr('Акций в ваших магазинах: {0}', promos) : tr('Сравните цены в ваших магазинах')}</span></a>`);
+  let ex = null;
+  forEachMeal((d, t, sl) => { if (!sl.r) return; const c = rCost(sl.r).c / Math.max(1, sl.r.serv); if (!ex || c > ex.c) ex = { d, t, r: sl.r, c }; });
+  if (ex) out.push(tile('r', `data-a="replace" data-d="${ex.d}" data-t="${ex.t}" ${off}`, ICON.swap, tr('Заменить дорогое блюдо'), `${esc(ex.r.t)} · ${money(ex.c)}/${tr('порц.')}`));
+  const n = Object.keys(S.pantry).length;
+  out.push(tile('', `data-a="pantryIdeas" ${off}`, ICON.box, tr('Рецепты из того, что есть'), n ? tr('Продуктов дома: {0}', n) : tr('Отметьте продукты дома в разделе «Покупки»')));
+  return `<div class="sugg">${out.join('')}</div>`;
+}
 V.home = () => {
   const p = S.profile, { L, R } = calc(), B = +p.budget || 0, tot = S.plan ? R.total : 0, sp = spent(L, R), left = B - sp, over = tot - B;
   const nBuy = L.filter(it => it.buy > 0).length, nEst = L.filter(it => it.buy > 0 && R.pick[it.k]?.est).length;
-  const di = dayIdx(), inWeek = S.plan && daysBetween(S.plan.start, today()) >= 0 && daysBetween(S.plan.start, today()) < 7;
-  let hp = `<figure class="hero-pic" style="margin:0">${basket()}</figure>`;
-  if (S.plan) {
-    const t = ['dinner', 'lunch', 'breakfast', 'snack'].find(m => slotR(di, m).r);
-    if (t) { const r = slotR(di, t).r; hp = `<figure class="hero-pic" style="margin:0"><button class="mc-img" data-a="recipe" data-d="${slotR(di, t).left ? slotR(di, t).from.split('-')[0] : di}" data-t="${slotR(di, t).left ? slotR(di, t).from.split('-')[1] : t}" aria-label="${tr('Рецепт')}">${pic(r)}</button><figcaption>${inWeek ? tr('Сегодня') : DAYS[di]} · ${MT[t].toLowerCase()}: ${esc(r.t)}</figcaption></figure>`; }
-  }
-  const dayCosts = S.plan ? [...Array(7)].map((_, d) => { let c = 0; for (const t of S.plan.meals) { const s = S.plan.days[d].m[t]; if (s?.r) c += rCost(s.r).c; } return c; }) : [];
+  const d = U.day;
+  const dayCosts = S.plan ? [...Array(7)].map((_, dd) => { let c = 0; for (const t of S.plan.meals) { const s = S.plan.days[dd].m[t]; if (s?.r) c += rCost(s.r).c; } return c; }) : [];
   const mxd = Math.max(1, ...dayCosts);
   const myKeys = new Set(L.map(it => it.k));
   const al = [...catAlerts(), ...S.alerts].sort((a, b) => (myKeys.has(b.k) - myKeys.has(a.k))).slice(0, 8);
-  return `<section class="hero"><div class="wrap"><div>
-<p class="lead">${tr('Недельный бюджет')}${p.name ? ' · ' + esc(p.name) : ''}</p>
-<p class="big">${num(B)} <small>${cur()}</small></p>
+  return `<div class="wrap">
+<div class="hello"><p class="eyebrow">${fmtD(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>${p.name ? tr('Привет, {0}!', esc(p.name)) : tr('Привет!')}</h1></div>
+<section class="card budget" aria-label="${tr('Недельный бюджет')}">
+<p class="bt"><span>${tr('Недельный бюджет')}</span><b>${money(B)}</b></p>
+<p class="big"><em>${tr('Осталось')}</em>${num(Math.round(left))}<small>${cur()}</small></p>
 <div class="meter" role="img" aria-label="${tr('Корзина {0} и потрачено {1} из {2}', Math.round(tot), Math.round(sp), B)}"><i class="${over > 0 ? 'm-over' : 'm-plan'}" style="width:${B ? Math.min(100, tot / B * 100) : 0}%"></i><i class="m-sp" style="width:${B ? Math.min(100, sp / B * 100) : 0}%"></i></div>
-<dl class="kpi"><div><dt>${tr('Корзина по плану')}</dt><dd>${money(tot)}</dd></div><div><dt>${tr('Потрачено')}</dt><dd>${money(sp)}</dd></div><div><dt>${tr('Осталось')}</dt><dd>${money(left)}</dd></div></dl>
-${!S.plan ? `<button class="btn pri" data-a="genSheet">${tr('Составить меню на неделю')}</button>`
-    : `${over > 0 ? `<p class="warn">${tr('Корзина больше бюджета на {0}', money(over))}</p>` : `<p class="okl">${tr('Укладываемся в бюджет, запас {0}', money(-over))}</p>`}
-<div class="row">${over > 0 && AI ? `<button class="btn pri" data-a="optimize">${tr('Уложить в бюджет')}</button>` : ''}<a class="btn on-g" href="#list">${tr('Список покупок')} · ${nBuy}</a></div>`}
-</div>${hp}</div></section>
-<div class="wrap">${aiNote()}
-${S.plan ? `<h2>${inWeek ? tr('Сегодня') + ', ' + fmtD(today(), { weekday: 'long', day: 'numeric', month: 'long' }) : DAYS[di] + ', ' + fmtD(addDays(S.plan.start, di), { day: 'numeric', month: 'long' })}</h2>
-<div class="meals">${S.plan.meals.map(t => mealCard(di, t, false)).join('')}</div>
-<h2>${tr('Стоимость блюд по дням')}</h2><div class="bars">${dayCosts.map((c, d) => `<div class="bar ${d === di ? 'cur' : ''}"><span>${DS[d]}</span><div class="track"><i style="width:${c / mxd * 100}%"></i></div><b>${money(c)}</b></div>`).join('')}</div>
-<p class="sm mut" style="margin-top:10px">${nBuy ? tr('Цены подтверждены для {0} из {1} товаров списка, остальные — оценка ИИ.', nBuy - nEst, nBuy) + ' ' : ''}<a href="#stores">${tr('Каталог цен и разница по магазинам')}</a></p>`
-    : `<h2>${tr('Как это работает')}</h2><div class="bars">${[tr('Профиль, бюджет и магазины — готово'), tr('ИИ составляет меню на 7 дней под бюджет и ограничения'), tr('Список покупок собирается сам: с учётом того, что есть дома'), tr('Цены из чеков, ценников и каталогов сравниваются по магазинам')].map((s, i) => `<div class="bar ${i === 0 ? 'cur' : ''}"><span>${i + 1}</span><div class="sm">${s}</div><b></b></div>`).join('')}</div>`}
+<div class="bstats"><div><span><i></i>${tr('Корзина по плану')}</span><b>${money(tot)}</b></div><div><span><i class="sp"></i>${tr('Потрачено')}</span><b>${money(sp)}</b></div></div>
+${!S.plan ? `<button class="btn pri wide" data-a="genSheet">${ICON.spark}${tr('Составить меню на неделю')}</button>`
+    : `<div class="bfoot">${over > 0 ? `<span class="status over">${ICON.warn}${tr('Корзина больше бюджета на {0}', money(over))}</span>` : `<span class="status">${ICON.ok}${tr('Укладываемся в бюджет, запас {0}', money(-over))}</span>`}
+<div class="row">${over > 0 && AI ? `<button class="btn pri sm" data-a="optimize">${tr('Уложить в бюджет')}</button>` : ''}<a class="btn soft sm" href="#list">${tr('Список покупок')} · ${nBuy}</a></div></div>`}
+</section>
+${aiNote()}
+${S.plan ? `<div class="shead"><h2>${tr('Меню на неделю')}</h2><a href="#plan">${tr('Весь план')} →</a></div>
+${dayStrip(S.plan, d)}${dayNutr(d)}
+<div class="rail">${S.plan.meals.map(t => mealCard(d, t, false)).join('')}</div>` : ''}
+<div class="shead"><h2>${tr('Умные подсказки')}</h2></div>
+${suggestions(over)}
+${S.plan ? `<h2>${tr('Стоимость блюд по дням')}</h2><div class="card"><div class="bars">${dayCosts.map((c, dd) => `<div class="bar ${dd === d ? 'cur' : ''}"><span>${DS[dd]}</span><div class="track"><i style="width:${c / mxd * 100}%"></i></div><b>${money(c)}</b></div>`).join('')}</div>
+<p class="sm mut" style="margin:12px 0 0">${nBuy ? tr('Цены подтверждены для {0} из {1} товаров списка, остальные — оценка ИИ.', nBuy - nEst, nBuy) + ' ' : ''}<a href="#stores">${tr('Каталог цен и разница по магазинам')}</a></p></div>`
+    : `<h2>${tr('Как это работает')}</h2><div class="card"><div class="bars steps-how">${[tr('Профиль, бюджет и магазины — готово'), tr('ИИ составляет меню на 7 дней под бюджет и ограничения'), tr('Список покупок собирается сам: с учётом того, что есть дома'), tr('Цены из чеков, ценников и каталогов сравниваются по магазинам')].map((s, i) => `<div class="bar ${i === 0 ? 'cur' : ''}"><span>${i + 1}</span><div class="sm">${s}</div><b></b></div>`).join('')}</div></div>`}
 <h2>${tr('Ассистент')}</h2>
-<div class="card"><form class="ask" data-form="askHome"><input id="ask-home" placeholder="${tr('Например: замени ужин в среду на что-нибудь дешевле')}" aria-label="${tr('Сообщение ассистенту')}" ${AI ? '' : 'disabled'}><button class="btn g" ${AI ? '' : 'disabled'}>${tr('Спросить')}</button></form>
-<div class="chips" style="margin-top:10px">${[tr('Замени ужин в среду на что-нибудь дешевле'), tr('Сделай вторник вегетарианским'), tr('Что приготовить из остатков?')].map(s => `<button class="chip" data-a="askChip" data-q="${esc(s)}" ${AI ? '' : 'disabled'}>${esc(s)}</button>`).join('')}</div>
-${U.chat.length ? `<p style="margin:12px 0 0"><button class="btn sm" data-a="chat">${tr('Открыть переписку ({0})', U.chat.length)}</button></p>` : ''}</div>
+<div class="card assist"><form class="ask" data-form="askHome"><input id="ask-home" placeholder="${tr('Например: замени ужин в среду на что-нибудь дешевле')}" aria-label="${tr('Сообщение ассистенту')}" ${AI ? '' : 'disabled'}><button class="btn g" ${AI ? '' : 'disabled'}>${tr('Спросить')}</button></form>
+<div class="chips">${[tr('Замени ужин в среду на что-нибудь дешевле'), tr('Сделай вторник вегетарианским'), tr('Что приготовить из остатков?')].map(s => `<button class="chip" data-a="askChip" data-q="${esc(s)}" ${AI ? '' : 'disabled'}>${esc(s)}</button>`).join('')}</div>
+${U.chat.length ? `<p style="margin:0"><button class="btn sm" data-a="chat">${tr('Открыть переписку ({0})', U.chat.length)}</button></p>` : ''}</div>
 <h2>${tr('Акции и изменения цен')}</h2>
 ${al.length ? `<ul class="alerts">${al.map(a => `<li><i class="dot ${esc(a.type)}"></i><div>${esc(alertText(a))}<br><span class="sm mut">${fmtD(a.d)}${myKeys.has(a.k) ? ' · ' + tr('в вашем списке') : ''}</span></div></li>`).join('')}</ul>`
     : `<p class="mut">${tr('Здесь появятся акции из каталога ваших магазинов и изменения цен, которые вы добавите: из чека, ценника, листовки или вручную.')}</p>`}
@@ -866,14 +876,13 @@ V.plan = () => {
 <button class="btn pri" data-a="genSheet" ${AI ? '' : 'disabled'}>${tr('Составить меню на неделю')}</button>
 ${S.hist.length ? `<p style="margin-top:14px"><button class="btn" data-a="repeat" data-id="${esc(S.hist[0].id)}">${tr('Повторить прошлую неделю')}</button></p>` : ''}
 ${S.favs.length ? `<h2>${tr('Избранное')}</h2>${favList()}` : ''}</div>`;
-  const pl = S.plan, d = U.day, td = daysBetween(pl.start, today());
-  const days = DS.map((s, i) => `<button data-a="day" data-d="${i}" aria-pressed="${i === d}" class="${i === td ? 'today' : ''}">${s}<small>${fmtD(addDays(pl.start, i), { day: 'numeric' })}</small></button>`).join('');
+  const pl = S.plan, d = U.day;
   return `<div class="wrap"><h1>${tr('План питания')}</h1>
 <p class="mut">${fmtD(pl.start, { day: 'numeric', month: 'long' })} – ${fmtD(addDays(pl.start, 6), { day: 'numeric', month: 'long' })} · ${pl.persons} ${tr('чел.')} · ${pl.meals.map(m => MT[m].toLowerCase()).join(', ')}</p>
 ${aiNote()}${pl.note ? `<p class="note">${esc(pl.note)}</p>` : ''}
-<div class="row" style="margin:0 0 16px">${AI ? `<button class="btn pri" data-a="genSheet">${tr('Новое меню')}</button><button class="btn" data-a="optimize">${tr('Уложить в бюджет')}</button><button class="btn" data-a="pantryIdeas">${tr('Из того, что есть')}</button>${needPh().length ? `<button class="btn" data-a="matchPhotos">${tr('Подобрать фото к блюдам')} · ${needPh().length}</button>` : ''}` : ''}</div>
-<div class="days" role="group" aria-label="${tr('День недели')}">${days}</div>
-<h2 style="margin-top:4px">${DAYS[d]}</h2>${dayNutr(d)}
+<div class="row" style="margin:0 0 18px">${AI ? `<button class="btn pri" data-a="genSheet">${ICON.spark}${tr('Новое меню')}</button><button class="btn" data-a="optimize">${tr('Уложить в бюджет')}</button><button class="btn" data-a="pantryIdeas">${tr('Из того, что есть')}</button>${needPh().length ? `<button class="btn" data-a="matchPhotos">${tr('Подобрать фото к блюдам')} · ${needPh().length}</button>` : ''}` : ''}</div>
+${dayStrip(pl, d)}
+<h2 style="margin-top:8px">${DAYS[d]}</h2>${dayNutr(d)}
 <div class="meals plan-grid">${pl.meals.map(t => mealCard(d, t, true)).join('')}</div>
 ${safeLine()}</div>`;
 };
@@ -912,7 +921,7 @@ V.list = () => {
   const order = Object.keys(groups).sort((a, b) => (a === HOME) - (b === HOME) || (a === NOP) - (b === NOP) || lcmp(a, b));
   const done = buyL.filter(it => S.checks[it.k]).length;
   return `<div class="wrap"><h1>${tr('Покупки')}</h1>${seg}
-<div class="sum" style="margin-top:16px"><div class="${R.total > B ? 'over' : ''}"><b>${money(R.total)}</b><span>${tr('корзина из {0}', money(B))}</span></div><div><b>${money(sp)}</b><span>${tr('потрачено · куплено {0} из {1}', done, buyL.length)}</span></div></div>
+<div class="sum" style="margin-top:16px"><div class="${R.total > B ? 'over' : ''}"><b>${money(R.total)}</b><span>${tr('корзина из {0}', money(B))}</span><div class="meter" aria-hidden="true"><i class="${R.total > B ? 'm-over' : 'm-plan'}" style="width:${B ? Math.min(100, R.total / B * 100) : 0}%"></i></div></div><div><b>${money(sp)}</b><span>${tr('потрачено · куплено {0} из {1}', done, buyL.length)}</span><div class="meter" role="img" aria-label="${tr('куплено {0} из {1}', done, buyL.length)}"><i class="m-sp" style="width:${buyL.length ? done / buyL.length * 100 : 0}%"></i></div></div></div>
 <div class="row" style="margin:0 0 6px"><div class="seg" role="group" aria-label="${tr('Режим')}"><button data-a="mode" data-v="cheap" aria-pressed="${S.settings.mode !== 'conv'}">${tr('Макс. экономия')}</button><button data-a="mode" data-v="conv" aria-pressed="${S.settings.mode === 'conv'}">${tr('Меньше магазинов')}</button></div>
 <div class="seg" role="group" aria-label="${tr('Группировка')}"><button data-a="group" data-v="store" aria-pressed="${g === 'store'}">${tr('По магазинам')}</button><button data-a="group" data-v="cat" aria-pressed="${g === 'cat'}">${tr('По отделам')}</button></div></div>
 ${S.settings.mode === 'conv' && R.used.length ? `<p class="sm mut">${tr('Маршрут: {0}.', R.used.map(esc).join(' + '))}</p>` : ''}
@@ -980,8 +989,8 @@ V.stores = () => {
     if (S.stores.length > 1) { rows.push({ lbl: tr('Все выбранные (макс. экономия)'), r: evalCombo(L, S.stores) }); const cv = optimizeStores(L, 'conv')[0]; rows.push({ lbl: tr('Меньше магазинов: {0}', (cv.used.length ? cv.used : cv.c).join(' + ')), r: cv }); }
     const anyKnown = rows.some(x => x.r.known);
     const mx = Math.max(...rows.map(x => x.r.total), 1), best = Math.min(...rows.map(x => x.r.total));
-    cmp = anyKnown ? `<div class="bars cmp">${rows.map(x => `<div class="bar ${x.r.total === best ? 'best' : ''}"><span>${esc(x.lbl)}<small>${tr('цены известны: {0} из {1}', x.r.known, x.r.n)}</small></span><div class="track"><i style="width:${x.r.total / mx * 100}%"></i></div><b>${money(x.r.total)}${x.r.total > best + .5 ? `<small>+${money(x.r.total - best)}</small>` : ''}</b></div>`).join('')}</div>
-<p class="sm mut" style="margin-top:8px">${tr('Где цены нет, подставлена оценка ИИ. Чем больше подтверждённых цен, тем точнее сравнение.')}</p>`
+    cmp = anyKnown ? `<div class="card"><div class="bars cmp">${rows.map(x => `<div class="bar ${x.r.total === best ? 'best' : ''}"><span>${esc(x.lbl)}${x.r.total === best && rows.length > 1 && x.r.n && x.r.known === x.r.n ? ` <span class="badge b-ok">${tr('выгоднее всего')}</span>` : ''}<small>${tr('цены известны: {0} из {1}', x.r.known, x.r.n)}</small></span><div class="track"><i style="width:${x.r.total / mx * 100}%"></i></div><b>${money(x.r.total)}${x.r.total > best + .5 ? `<small>+${money(x.r.total - best)}</small>` : ''}</b></div>`).join('')}</div>
+<p class="sm mut" style="margin:12px 0 0">${tr('Где цены нет, подставлена оценка ИИ. Чем больше подтверждённых цен, тем точнее сравнение.')}</p></div>`
       : `<p class="mut">${tr('Сравнение появится, когда у товаров из списка будут цены хотя бы в одном магазине.')}</p>`;
   } else cmp = `<p class="mut">${!S.stores.length ? tr('Выберите магазины выше.') : tr('Сначала составьте меню — тогда здесь будет сравнение корзины по магазинам.')}</p>`;
   const keys = U.tbl === 'list' ? buyL.map(it => it.k) : [...new Set([...Object.values(S.prices).filter(e => S.stores.includes(e.s)).map(e => e.k), ...S.stores.flatMap(catKeys)])];
@@ -1006,7 +1015,7 @@ ${S.stores.length > 1 ? `<label class="f" style="max-width:320px;margin-top:14px
 ${tbl}</div>`;
 };
 function favList() {
-  return `<ul class="fl">${S.favs.map(f => `<li><button class="mc-img" data-a="favOpen" data-id="${esc(f.id)}" aria-label="${tr('Рецепт: {0}', esc(f.r.t))}">${pic(f.r)}</button><div><b>${esc(f.r.t)}</b><p class="meta">${f.r.min} ${tr('мин')} · ${costPer(f.r, rCost(f.r).c)} · ${num(kcal1(f.r))} ${tr('ккал/порц.')}</p><button class="btn sm" data-a="favOpen" data-id="${esc(f.id)}">${tr('Открыть')}</button></div></li>`).join('')}</ul>`;
+  return `<ul class="fl">${S.favs.map(f => `<li><button class="mc-img" data-a="favOpen" data-id="${esc(f.id)}" aria-label="${tr('Рецепт: {0}', esc(f.r.t))}">${pic(f.r)}</button><div><b>${esc(f.r.t)}</b><p class="meta">${metaCard(f.r)}</p><p class="cost" style="margin:0 0 8px">${costCard(f.r, rCost(f.r).c)}</p><button class="btn sm" data-a="favOpen" data-id="${esc(f.id)}">${tr('Открыть')}</button></div></li>`).join('')}</ul>`;
 }
 function statsHTML() {
   const h = S.hist.slice(0, 8).reverse();
@@ -1020,32 +1029,32 @@ function statsHTML() {
 }
 V.profile = () => {
   const p = S.profile, cs = Object.entries(COUNTRIES);
-  return `<div class="wrap"><h1>${esc(p.name || tr('Профиль'))}</h1>
-<p class="mut">${esc(tr(C().n))}${p.city ? ', ' + esc(p.city) : ''} · ${cloud === 'cloud' ? tr('данные хранятся приватно в вашем аккаунте Claude: вход и регистрация — через него') : tr('данные хранятся только в этом браузере')}</p>
-<h2>${tr('Семья и питание')}</h2>
+  return `<div class="wrap"><div class="phead"><span class="ava" aria-hidden="true">${esc((p.name || '•').trim().charAt(0).toUpperCase() || '•')}</span><div><h1>${esc(p.name || tr('Профиль'))}</h1>
+<p class="mut sm">${esc(tr(C().n))}${p.city ? ', ' + esc(p.city) : ''} · ${cloud === 'cloud' ? tr('данные хранятся приватно в вашем аккаунте Claude: вход и регистрация — через него') : tr('данные хранятся только в этом браузере')}</p></div></div>
+<section class="psec"><h2>${tr('Семья и питание')}</h2>
 <div class="grid2"><label class="f"><span>${tr('Имя')}</span><input id="p-name" data-f="profile.name" value="${esc(p.name)}"></label>
 <div class="f"><span class="lbl">${tr('Человек в семье')}</span><div class="stepper"><button class="btn" data-a="pPers" data-v="-1" aria-label="${tr('Меньше')}">−</button><b>${p.persons}</b><button class="btn" data-a="pPers" data-v="1" aria-label="${tr('Больше')}">+</button></div></div></div>
 <div class="f"><span class="lbl">${tr('Приёмы пищи')}</span><div class="chips">${MEALK.map(m => `<button class="chip" data-a="pMeal" data-m="${m}" aria-pressed="${p.meals.includes(m)}">${MT[m]}</button>`).join('')}</div></div>
 <div class="f"><span class="lbl">${tr('Тип питания')}</span><div class="chips">${T.diets.map(([k, n]) => `<button class="chip" data-a="pDiet" data-v="${k}" aria-pressed="${p.diet === k}">${n}</button>`).join('')}</div></div>
-<h2>${tr('Аллергии и ограничения')}</h2>
+</section><section class="psec"><h2>${tr('Аллергии и ограничения')}</h2>
 <div class="f"><span class="lbl">${tr('Аллергии и непереносимости — такие блюда не попадут в меню')}</span><div class="chips">${ALGS.map(a => `<button class="chip warn" data-a="pAlg" data-v="${a}" aria-pressed="${p.alg.includes(a)}">${TAGN[a]}</button>`).join('')}</div></div>
 <label class="f"><span>${tr('Не любим и не используем (через запятую)')}</span><textarea id="p-dis" rows="2" data-f="profile.dislikes" placeholder="${tr('Например: печень, грибы, кинза')}">${esc(p.dislikes)}</textarea></label>
 <label class="f"><span>${tr('Пожелания к меню')}</span><textarea id="p-notes" rows="2" data-f="profile.notes" placeholder="${tr('Например: детям без острого, побольше супов')}">${esc(p.notes)}</textarea></label>
-<h2>${tr('Бюджет и регион')}</h2>
+</section><section class="psec"><h2>${tr('Бюджет и регион')}</h2>
 <div class="f"><span class="lbl">${tr('Бюджет на неделю')}</span><div class="chips">${C().budgets.map(b => `<button class="chip" data-a="pBudget" data-v="${b}" aria-pressed="${+p.budget === b}">${num(b)} ${cur()}</button>`).join('')}</div></div>
 <div class="grid2"><label class="f"><span>${tr('Своя сумма')}</span><input id="p-budget" type="number" inputmode="numeric" min="0" data-f="profile.budget" data-t="num" value="${p.budget}"></label>
 <label class="f"><span>${tr('Валюта')}</span><select id="p-cur" data-f="profile.cur">${CURS.map(c => `<option ${c === cur() ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
 <label class="f"><span>${tr('Страна')}</span><select id="p-country" data-f="profile.country">${cs.map(([k, c]) => `<option value="${k}" ${k === p.country ? 'selected' : ''}>${tr(c.n)}</option>`).join('')}</select></label>
 <label class="f"><span>${tr('Город')}</span><input id="p-city" data-f="profile.city" value="${esc(p.city)}"></label></div>
-<p><a class="btn" href="#stores">${tr('Магазины: {0}', S.stores.length ? S.stores.map(esc).join(', ') : tr('не выбраны'))}</a></p>
-<h2>${tr('История и статистика расходов')}</h2>${statsHTML()}
+<p><a class="btn" href="#stores">${tr('Магазины: {0}', S.stores.length ? S.stores.map(esc).join(', ') : tr('не выбраны'))}</a></p></section>
+<section class="psec"><h2>${tr('История и статистика расходов')}</h2>${statsHTML()}</section>
 <h2>${tr('Избранные рецепты')}</h2>${S.favs.length ? favList() : `<p class="mut">${tr('Отмечайте блюда сердечком в плане — они появятся здесь.')}</p>`}
-<h2>${tr('Настройки')}</h2>
+<section class="psec" style="margin-top:24px"><h2>${tr('Настройки')}</h2>
 <div class="grid2"><label class="f"><span>${tr('Язык интерфейса')}</span><select id="p-ui" data-c="uiLang">${LANGS.map(k => `<option value="${k}" ${k === LANG ? 'selected' : ''}>${I18N.ru.langs[k]}</option>`).join('')}</select></label>
 <label class="f"><span>${tr('Язык рецептов и ответов ИИ')}</span><select id="p-lang" data-f="profile.lang">${LANGS.map(k => `<option value="${k}" ${k === (p.lang || LANG) ? 'selected' : ''}>${I18N.ru.langs[k]}</option>`).join('')}</select></label>
 <label class="f"><span>${tr('Тема')}</span><select id="p-theme" data-f="settings.theme"><option value="system" ${S.settings.theme === 'system' ? 'selected' : ''}>${tr('Как в системе')}</option><option value="light" ${S.settings.theme === 'light' ? 'selected' : ''}>${tr('Светлая')}</option><option value="dark" ${S.settings.theme === 'dark' ? 'selected' : ''}>${tr('Тёмная')}</option></select></label></div>
 <p class="sm mut">${tr('Уже составленные меню и рецепты остаются на том языке, на котором их написал ИИ; новые будут на выбранном языке.')}</p>
-<div class="row" style="margin-top:10px"><button class="btn" data-a="exportData">${tr('Копировать мои данные (JSON)')}</button><button class="btn" data-a="resetAsk">${tr('Удалить все данные')}</button></div></div>`;
+<div class="row" style="margin:10px 0 14px"><button class="btn" data-a="exportData">${tr('Копировать мои данные (JSON)')}</button><button class="btn hot" data-a="resetAsk">${tr('Удалить все данные')}</button></div></section></div>`;
 };
 
 /* ---------- онбординг ---------- */
@@ -1075,10 +1084,21 @@ V.onb = () => {
 <div class="grid2"><label class="f"><span>${tr('Своя сумма')}</span><input id="o-budget" type="number" inputmode="numeric" min="0" data-d="budget" value="${esc(D.budget)}"></label>
 <label class="f"><span>${tr('Валюта')}</span><select id="o-cur" data-d="cur">${CURS.map(x => `<option ${x === D.cur ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
 <div class="f"><span class="lbl">${tr('Что обычно уже есть дома')}</span><div class="chips">${STAPLES.map(k => `<button class="chip" data-a="dArr" data-k="staples" data-v="${k}" aria-pressed="${D.staples.includes(k)}">${esc(PM[k].n)}</button>`).join('')}</div></div>`;
-  return `<div class="wrap" style="max-width:640px">${dots}${body}<div class="onb-nav">${s ? `<button class="btn" data-a="onbBack">${tr('Назад')}</button>` : '<span></span>'}<button class="btn pri" data-a="onbNext">${s === 4 ? tr('Готово') : tr('Далее')}</button></div></div>`;
+  return `<div class="wrap onb">${dots}${body}<div class="onb-nav">${s ? `<button class="btn" data-a="onbBack">${tr('Назад')}</button>` : '<span></span>'}<button class="btn pri" data-a="onbNext">${s === 4 ? tr('Готово') : tr('Далее')}</button></div></div>`;
 };
 
 /* ---------- рендер ---------- */
+/* Выбор языка в шапке главной: кнопка с кодом языка и меню из трёх языков */
+function langSel() {
+  const lbl = tr('Язык интерфейса');
+  return `<button class="langbtn" data-a="langMenu" aria-haspopup="menu" aria-expanded="false" aria-label="${lbl}: ${I18N.ru.langs[LANG]}" title="${lbl}">${ICON.globe}<span>${LANG.toUpperCase()}</span>${ICON.chev}</button>
+<div class="langmenu" role="menu" aria-label="${lbl}">${LANGS.map(k => `<button role="menuitemradio" aria-checked="${k === LANG}" data-a="uiLang" data-v="${k}" lang="${k}">${I18N.ru.langs[k]}<small>${k.toUpperCase()}</small></button>`).join('')}</div>`;
+}
+function langMenu(open) {
+  const w = $('#lang'); if (!w || !w.firstElementChild) return;
+  w.classList.toggle('open', open); w.querySelector('.langbtn').setAttribute('aria-expanded', open);
+  if (open) w.querySelector('[aria-checked=true]')?.focus();
+}
 let themed = false;
 function applyTheme() {
   const t = S.settings.theme, el = document.documentElement;
@@ -1096,6 +1116,7 @@ function render() {
   try { v.innerHTML = V[r](); } catch (e) { console.error(e); v.innerHTML = `<div class="wrap"><p class="note">${tr('Ошибка отображения: {0}', esc(e.message))}</p></div>`; }
   $$('#tabs a').forEach(x => x.setAttribute('aria-current', x.getAttribute('href') === '#' + r ? 'page' : 'false'));
   $('#tabs').hidden = r === 'onb'; syncLabel();
+  const ls = $('#lang'); if (ls) { ls.classList.remove('open'); ls.innerHTML = r === 'home' ? langSel() : ''; }
   if (fid) { const el = document.getElementById(fid); if (el) { if (fval != null && el.type !== 'checkbox' && el.type !== 'file') el.value = fval; el.focus(); if (sel) try { el.setSelectionRange(...sel); } catch {} } }
 }
 
@@ -1386,6 +1407,7 @@ function setUiLang(l) {
   dirty(); save('state'); render();
 }
 A.uiLang = (d, el) => setUiLang(d.v || el.value);
+A.langMenu = () => langMenu(!$('#lang').classList.contains('open'));
 /* онбординг */
 A.dPers = d => { U.draft.persons = Math.max(1, Math.min(12, U.draft.persons + +d.v)); render(); };
 A.dArr = d => { const a = U.draft[d.k], i = a.indexOf(d.v); if (i >= 0) { if (!(d.k === 'meals' && a.length === 1)) a.splice(i, 1); } else a.push(d.v); if (d.k === 'meals') U.draft.meals = MEALK.filter(x => a.includes(x)); render(); };
@@ -1525,7 +1547,11 @@ document.addEventListener('change', e => {
     save('state'); render();
   }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) A.close(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#lang')?.classList.contains('open')) { langMenu(false); $('#lang .langbtn')?.focus(); return; }
+  if (e.key === 'Escape' && !$('#sheet').hidden) A.close();
+});
+document.addEventListener('click', e => { if (!e.target.closest('#lang') && $('#lang')?.classList.contains('open')) langMenu(false); }, true);
 window.addEventListener('hashchange', () => { $('#view').scrollTop = 0; render(); });
 
 /* ---------- запуск ---------- */

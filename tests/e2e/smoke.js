@@ -52,6 +52,8 @@ const check = (ok, what, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what +
     check(/ккал на человека/.test(kb), 'КБЖУ за день', kb);
     const costs = await pg.$$eval('.plan-grid .cost', e => e.map(x => x.textContent.trim()));
     check(costs.some(c => /порц/.test(c)), 'цена блюда и порции на карточке', costs[0]);
+    const tag = await pg.textContent('.plan-grid .mc .tag').catch(() => '');
+    check(/Из остатков/.test(tag) && /приготовлено: Пн/.test(await pg.textContent('.plan-grid .mc.left .meta').catch(() => '')), 'обед из остатков помечен', tag);
     const plan = await pg.evaluate(() => JSON.parse(localStorage.getItem('smartbasket.v1')).plan.plan.days);
     check(plan[0].m.breakfast.r.ph == null, 'фото с мясом не дано овсянке');
     check(plan[4].m.lunch.r.ph == null, 'фото плова с говядиной не дано плову с курицей');
@@ -66,6 +68,16 @@ const check = (ok, what, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what +
     const rc = await pg.textContent('#sheet .rc-cost').catch(() => '');
     check(/всё блюдо/.test(rc) && /1 порция/.test(rc), 'стоимость блюда и порции рядом', rc);
     await pg.click('#sheet .x');
+
+    // главная: подсказки ведут в действия, выбор языка в шапке есть только на главной
+    check(!(await pg.$('#lang .langbtn')), 'на плане нет выбора языка в шапке');
+    await pg.click('nav a[href="#home"]'); await pg.waitForTimeout(300);
+    const sg = await pg.$$eval('.sugg .sg', e => e.map(x => x.dataset.a || x.getAttribute('href')));
+    check(['askChip', '#stores', 'replace', 'pantryIdeas'].every(a => sg.includes(a)), 'умные подсказки на главной', sg);
+    await pg.click('#lang .langbtn'); await pg.click('#lang [data-v=en]'); await pg.waitForTimeout(300);
+    const tabsEn = await pg.$$eval('#tabs a span', e => e.map(x => x.textContent));
+    check(tabsEn[0] === 'Home' && /EN/.test(await pg.textContent('#lang .langbtn')), 'выбор языка в шапке главной', tabsEn);
+    await pg.click('#lang .langbtn'); await pg.click('#lang [data-v=ru]'); await pg.waitForTimeout(300);
 
     // магазины: каталог и разница цен
     await pg.click('nav a[href="#stores"]'); await pg.waitForTimeout(300);
