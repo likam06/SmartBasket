@@ -67,6 +67,15 @@ const check = (ok, what, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what +
     check(/ккал/.test(await pg.textContent('#sheet .kbju').catch(() => '')), 'КБЖУ в рецепте');
     const rc = await pg.textContent('#sheet .rc-cost').catch(() => '');
     check(/всё блюдо/.test(rc) && /1 порция/.test(rc), 'стоимость блюда и порции рядом', rc);
+    // предупреждение об ИИ и жалоба на рецепт
+    check(/составил ИИ/.test(await pg.textContent('#sheet .aiwarn').catch(() => '')), 'предупреждение об ИИ и аллергенах в рецепте');
+    await pg.click('#sheet button[data-a=report]'); await pg.click('#sheet [data-a=repWhy][data-v=wrong]');
+    await pg.fill('#rep-note', 'Слишком мало помидоров'); await pg.click('#sheet [data-a=repSend]'); await pg.waitForTimeout(300);
+    const flagged = await pg.textContent('#sheet .replink').catch(() => '');
+    const reps = await pg.evaluate(() => JSON.parse(localStorage.getItem('__mockdb'))['reports/u1']);
+    const r0 = reps?.items?.[0];
+    check(/Вы пожаловались/.test(flagged) && r0?.content?.t === 'Омлет с помидорами' && r0.why === 'wrong' && r0.note === 'Слишком мало помидоров' && !('restrictions' in r0) && !JSON.stringify(r0).includes('Анна'),
+      'жалоба на рецепт сохранена без личных данных', reps?.items?.length);
     await pg.click('#sheet .x');
 
     // главная: подсказки ведут в действия, выбор языка в шапке есть только на главной
@@ -78,6 +87,14 @@ const check = (ok, what, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what +
     const tabsEn = await pg.$$eval('#tabs a span', e => e.map(x => x.textContent));
     check(tabsEn[0] === 'Home' && /EN/.test(await pg.textContent('#lang .langbtn')), 'выбор языка в шапке главной', tabsEn);
     await pg.click('#lang .langbtn'); await pg.click('#lang [data-v=ru]'); await pg.waitForTimeout(300);
+
+    // ассистент: ответ ИИ можно отметить флажком
+    await pg.fill('#ask-home', 'Замени ужин в среду на что-нибудь дешевле'); await pg.press('#ask-home', 'Enter'); await pg.waitForTimeout(600);
+    await pg.click('#chat .mflag[data-a=reportMsg]'); await pg.click('#sheet [data-a=repWhy][data-v=offensive]'); await pg.click('#sheet [data-a=repSend]'); await pg.waitForTimeout(300);
+    const cflag = await pg.textContent('#chat span.mflag').catch(() => '');
+    const reps2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('__mockdb'))['reports/u1']?.items || []);
+    check(/Жалоба отправлена/.test(cflag) && reps2.length === 2 && reps2[0].kind === 'chat' && /ужин в среду/.test(reps2[0].content.text), 'жалоба на ответ ассистента', reps2.map(x => x.kind));
+    await pg.click('#sheet .x');
 
     // магазины: каталог и разница цен
     await pg.click('nav a[href="#stores"]'); await pg.waitForTimeout(300);
@@ -99,6 +116,14 @@ const check = (ok, what, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what +
     await pg.click('nav a[href="#plan"]'); await pg.click('button[data-a=day][data-d="1"]'); await pg.waitForTimeout(300);
     const tue2 = await pg.$$eval('.plan-grid .ph img', e => e.map(x => x.alt));
     check(!tue2.includes('Омлет с помидорами'), 'фото омлета скрыто при аллергии на яйца', tue2);
+    // повторная проверка шагов: яйцо в шагах гречки при аллергии на яйца
+    await pg.click('button[data-a=day][data-d="2"]'); await pg.waitForTimeout(200);
+    await pg.click('.plan-grid .mc:has-text("Гречка") button[data-a=recipe] >> nth=0'); await pg.waitForTimeout(800);
+    const bad = await pg.textContent('#steps .note.bad').catch(() => '');
+    const tries = await pg.evaluate(() => window.__log.filter(x => x.includes('пошаговый рецепт «Гречка')));
+    check(/яйца/.test(bad) && tries.some(x => x.endsWith('[retry]')), 'яйцо в шагах при аллергии: повторный запрос и предупреждение', [bad.slice(0, 50), tries.length]);
+    await pg.screenshot({ path: path.join(out, 'recipe-warn.png') });
+    await pg.click('#sheet .x');
 
     const w = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     check(w[0] <= w[1], 'нет горизонтальной прокрутки на 400 px', w);

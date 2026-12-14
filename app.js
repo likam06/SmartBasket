@@ -88,6 +88,7 @@ const ICON = {
   chev: '<svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
   ok: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.5L16 9.5"/></svg>',
   warn: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V13M12 16.5v.01"/></svg>',
+  flag: '<svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
   spark: '<svg class="i" viewBox="0 0 24 24"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>'
 };
 
@@ -96,7 +97,7 @@ const DEF = () => ({ profile: null, stores: [], customStores: [], pantry: {}, se
   prices: {}, alerts: [], est: {}, plan: null, checks: {}, paid: {}, hist: [], favs: [] });
 let S = DEF();
 const U = { onb: 0, draft: null, day: 0, seg: 'list', chat: [], busy: null, undo: [], opts: null, optCtx: null, rev: null, pending: null, notes: '', tbl: 'list' };
-let AI = null, AIimg = null, AItools = false, DL = null, col = null, cloud = 'connecting';
+let AI = null, AIimg = null, AItools = false, DL = null, col = null, cloud = 'connecting', DB = null, UID = null;
 /* Общие данные (только чтение): каталог цен магазинов, который обновляет служебный ИИ‑агент, и библиотека фото блюд */
 let CAT = {}, CATMETA = null, CATSTATE = 'loading', PHOTOS = [], PHM = {};
 const VT = document.documentElement.getAttribute('data-theme');
@@ -154,6 +155,7 @@ async function connect() {
   if (db) loadShared(db); else { CATSTATE = Object.keys(CAT).length ? 'cache' : 'none'; render(); }
   let id = null; try { id = user ? await user.id() : null; } catch {}
   if (!db || !id) { cloud = 'local'; syncLabel(); return; }
+  DB = db; UID = id; flushReports();
   const c = db.collection('data/users/' + id);
   const tm = setTimeout(() => { if (cloud === 'connecting') { cloud = 'slow'; syncLabel(); } }, 10000);
   try {
@@ -723,23 +725,38 @@ async function loadSteps(r, after) {
   if (r.steps || !AI || LOADING.has(r.id)) return;
   LOADING.add(r.id); ERR.delete(r.id);
   try {
-    const ph = photoOf(r);
-    const res = await AI.json(`Напиши пошаговый рецепт «${r.t}» на ${r.serv} порц.${ph ? `\nНа фото к рецепту: ${ph.d}. Рецепт должен давать именно это блюдо и такую подачу (без запрещённых продуктов).` : ''}
+    const ph = photoOf(r), ban = [...[...forb()].map(t => TAGN[t]), (S.profile?.dislikes || '').trim()].filter(Boolean);
+    const q = `Напиши пошаговый рецепт «${r.t}» на ${r.serv} порц.${ph ? `\nНа фото к рецепту: ${ph.d}. Рецепт должен давать именно это блюдо и такую подачу (без запрещённых продуктов).` : ''}
 ${ctxProfile()}
 Ингредиенты (используй только их, количества уже рассчитаны):
 ${r.ing.map(x => '- ' + ingName(x) + ' — ' + fqi(x)).join('\n')}
-Ответь ТОЛЬКО JSON: {"steps":["шаг","…"],"tip":"короткий совет: хранение, остатки или экономия"}. 4–8 конкретных шагов: нарезка, время, огонь или температура.`, { modelTier: 'quick' });
-    if (Array.isArray(res?.steps) && res.steps.length) { r.steps = res.steps.map(String).slice(0, 14); r.tip = String(res.tip || '').slice(0, 300); }
+Ответь ТОЛЬКО JSON: {"steps":["шаг","…"],"tip":"короткий совет: хранение, остатки или экономия"}. 4–8 конкретных шагов: нарезка, время, огонь или температура.${ban.length ? `
+Не упоминай, не добавляй и не предлагай как замену или украшение: ${ban.join(', ')}.` : ''}`;
+    const okS = x => Array.isArray(x?.steps) && x.steps.length;
+    let res = await AI.json(q, { modelTier: 'quick' });
+    const bad = okS(res) ? checkText(stepsText(res)) : [];
+    /* в шагах всплыл запрещённый продукт — просим переписать один раз; если не вышло, рецепт покажет предупреждение */
+    if (bad.length) { try { const again = await AI.json(q + `\nВ прошлом варианте упоминалось: ${bad.join(', ')}. Перепиши шаги без этого.`, { modelTier: 'quick' }); if (okS(again) && !checkText(stepsText(again)).length) res = again; } catch {} }
+    if (okS(res)) { r.steps = res.steps.map(String).slice(0, 14); r.tip = String(res.tip || '').slice(0, 300); }
   } catch (e) { const m = aiErr(e); if (m) ERR.set(r.id, m); }
   LOADING.delete(r.id); after?.();
 }
 
 /* ---------- рецепт ---------- */
-const stepsHTML = r => `<ol class="steps">${r.steps.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ol>${r.tip ? `<p class="note" style="margin-top:14px">${esc(r.tip)}</p>` : ''}`;
+const stepsHTML = r => { const w = checkText(stepsText(r)); return `${w.length ? `<p class="note bad" role="alert">${ICON.warn}<span>${tr('В шагах рецепта упоминается то, что вы исключили: {0}. Не добавляйте это или замените блюдо.', esc(w.join(', ')))}</span></p>` : ''}<ol class="steps">${r.steps.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ol>${r.tip ? `<p class="note" style="margin-top:14px">${esc(r.tip)}</p>` : ''}`; };
+/* Предупреждение на каждом рецепте: ИИ может ошибаться, при аллергии состав сверяют с упаковкой */
 function safeLine() {
   const f = [...forb()];
-  return f.length ? `<p class="sm mut">${tr('Проверено по ограничениям, исключено: {0}. Состав готовых продуктов сверяйте с упаковкой.', f.map(t => TAGN[t]).join(', '))}</p>` : '';
+  return `<p class="aiwarn">${ICON.warn}<span>${f.length ? tr('Блюдо проверено по вашим ограничениям: {0}.', f.map(t => TAGN[t]).join(', ')) + ' ' : ''}${tr('Рецепт составил ИИ, он может ошибаться. При аллергии сверяйте состав продуктов с упаковкой.')}</span></p>`;
 }
+/* Повторная проверка текста шагов и совета: запрещённые ограничениями и нелюбимые продукты не должны в нём упоминаться */
+function checkText(txt) {
+  const t = fold(txt), bad = [];
+  for (const k of forb()) if (KW[k]?.test(t)) bad.push(TAGN[k] || k);
+  for (const w of stems()) if (t.includes(w)) bad.push(w);
+  return [...new Set(bad)];
+}
+const stepsText = x => [...(x?.steps || []), x?.tip || ''].join(' \n ');
 function nutrHTML(r) {
   const n = nutr(r), o = n.one, a = n.all;
   return `<div class="kbju" role="group" aria-label="${tr('КБЖУ на порцию')}"><div><b>${num(Math.round(o[0]))}</b><span>${tr('ккал')}</span></div><div><b>${num(o[1])}</b><span>${tr('белки, г')}</span></div><div><b>${num(o[2])}</b><span>${tr('жиры, г')}</span></div><div><b>${num(o[3])}</b><span>${tr('углеводы, г')}</span></div></div>
@@ -765,9 +782,11 @@ ${safeLine()}
 ${inPlan && AI && costs[mx] > 0 ? `<p class="sm" style="margin-top:10px">${tr('Дороже всего — {0}, ≈ {1}.', esc(ingName(r.ing[mx])), money(costs[mx]))} <button class="btn sm hot" data-a="swap" data-d="${ctx.d}" data-t="${ctx.t}" data-i="${mx}">${tr('Найти дешевле')}</button></p>` : ''}
 <h3 style="margin-top:18px">${tr('Приготовление')}</h3>
 <div id="steps">${r.steps ? stepsHTML(r) : ERR.has(r.id) ? `<p class="mut">${esc(ERR.get(r.id))}</p>` : AI ? `<p class="mut">${tr('Claude пишет пошаговый рецепт…')}</p>` : `<p class="mut">${tr('Пошаговый рецепт появится, когда ИИ будет доступен.')}</p>`}</div>
-<div class="acts" style="margin-top:18px">${acts}</div></div>`;
+<div class="acts" style="margin-top:18px">${acts}</div>
+<p class="replink">${r.flag ? `${ICON.flag}<span>${tr('Вы пожаловались на этот рецепт: {0}', esc((WHYN[r.flag] || WHYN.other)().toLowerCase()))}</span>` : `<button class="lnk" data-a="report">${ICON.flag}${tr('Пожаловаться на рецепт')}</button>`}</p></div>`;
 }
 function openRecipe(r, ctx, onSteps) {
+  U.cur = { r, ctx, on: onSteps };
   sheet(recipeHTML(r, ctx));
   if (!r.steps && AI) loadSteps(r, () => { onSteps?.(); const el = $('#steps'); if (el && !$('#sheet').hidden) el.innerHTML = r.steps ? stepsHTML(r) : `<p class="mut">${esc(ERR.get(r.id) || tr('Не удалось получить рецепт.'))}</p>`; });
 }
@@ -1426,10 +1445,72 @@ A.onbNext = () => {
   norm(); save('state'); location.hash = '#plan'; render();
 };
 
+/* ---------- жалобы на ответы ИИ ----------
+   Жалоба уходит в базу приложения (reports/<id пользователя>): её видит только владелец приложения.
+   Вне аккаунта жалоба ждёт в браузере и отправляется при следующем подключении. */
+const WHYN = { allergen: () => tr('Опасно при аллергии или ограничениях'), unsafe: () => tr('Небезопасное приготовление'), wrong: () => tr('Ошибка в рецепте или количествах'), offensive: () => tr('Неуместный или оскорбительный текст'), other: () => tr('Другое') };
+const RLK = 'economly.reports';
+const repQueue = () => { try { const a = JSON.parse(localStorage.getItem(RLK) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+async function sendReport(rep) {
+  const q = [rep, ...repQueue()].slice(0, 30);
+  if (DB && UID) {
+    try {
+      const ref = DB.doc('reports/' + UID), sn = await ref.get(), old = sn.exists ? (clone(sn.data()).items || []) : [];
+      const ids = new Set(q.map(x => x.id));
+      await ref.set({ items: [...q, ...old.filter(x => !ids.has(x?.id))].slice(0, 40), updated: today() });
+      try { localStorage.removeItem(RLK); } catch {}
+      return true;
+    } catch {}
+  }
+  try { localStorage.setItem(RLK, JSON.stringify(q)); } catch {}
+  return false;
+}
+function flushReports() { const q = repQueue(); if (q.length) { try { localStorage.removeItem(RLK); } catch {} const [a, ...b] = q; try { localStorage.setItem(RLK, JSON.stringify(b)); } catch {} sendReport(a); } }
+function repHTML() {
+  const R = U.rep, hasF = forb().size > 0;
+  return `<h2 tabindex="-1">${tr('Пожаловаться на ответ ИИ')}</h2><p class="mut sm" style="margin-top:-6px">${esc(R.title)}</p>
+<div class="f"><span class="lbl">${tr('Что не так')}</span><div class="chips" role="radiogroup" aria-label="${tr('Что не так')}">${Object.entries(WHYN).map(([k, n]) => `<button class="chip" role="radio" data-a="repWhy" data-v="${k}" aria-checked="${R.why === k}" aria-pressed="${R.why === k}">${n()}</button>`).join('')}</div></div>
+<label class="f"><span>${tr('Подробности (необязательно)')}</span><textarea id="rep-note" rows="3" maxlength="500" placeholder="${tr('Например: в шагах есть орехи, хотя у нас аллергия')}">${esc(R.note)}</textarea></label>
+${hasF ? `<label class="inl" style="margin:0 0 10px"><input type="checkbox" id="rep-alg" ${R.alg ? 'checked' : ''}> ${tr('Приложить мои ограничения по питанию, чтобы было понятно, в чём ошибка')}</label>` : ''}
+<p class="sm mut">${tr('К жалобе приложится текст этого ответа ИИ. Имя и другие данные профиля не отправляются.')}</p>
+<div class="acts"><button class="btn pri" data-a="repSend" ${R.why ? '' : 'disabled'}>${tr('Отправить жалобу')}</button><button class="btn" data-a="repCancel">${tr('Отмена')}</button></div>`;
+}
+A.report = () => {
+  const c = U.cur; if (!c) return;
+  U.rep = { kind: 'recipe', title: c.r.t, why: null, note: '', alg: false, r: c.r, ctx: c.ctx, on: c.on, back: () => openRecipe(c.r, c.ctx, c.on) };
+  sheet(repHTML());
+};
+A.reportMsg = d => {
+  const m = U.chat[+d.i]; if (!m) return;
+  U.rep = { kind: 'chat', title: tr('Ответ ассистента'), why: null, note: '', alg: false, m, back: chatSheet };
+  sheet(repHTML());
+};
+A.repWhy = d => { const R = U.rep; if (!R) return; R.why = d.v; R.note = $('#rep-note')?.value || ''; R.alg = !!$('#rep-alg')?.checked; sheet(repHTML(), null, true); $(`[data-a=repWhy][data-v="${d.v}"]`)?.focus(); };
+A.repCancel = () => U.rep?.back ? U.rep.back() : closeSheet();
+A.repSend = async () => {
+  const R = U.rep; if (!R?.why) return;
+  R.note = String($('#rep-note')?.value || '').trim().slice(0, 500); R.alg = !!$('#rep-alg')?.checked;
+  const rec = R.kind === 'recipe' ? R.r : null;
+  const rep = { id: uid(), at: new Date().toISOString(), kind: R.kind, why: R.why, note: R.note, lang: LANG, rlang: S.profile?.lang || LANG,
+    content: rec ? { t: rec.t, serv: rec.serv, ing: rec.ing.map(x => ingName(x) + ' — ' + fqi(x)), steps: rec.steps || [], tip: rec.tip || '' } : { text: String(R.m.show ?? R.m.content).slice(0, 4000) },
+    ...(R.alg ? { restrictions: [...forb()] } : {}) };
+  const btn = $('[data-a=repSend]'); if (btn) btn.disabled = true;
+  const sent = await sendReport(rep);
+  if (rec) { rec.flag = R.why; R.on?.(); } else R.m.flag = R.why;
+  const msg = sent ? tr('Спасибо! Жалоба отправлена, мы проверим этот ответ.') : tr('Спасибо! Жалоба сохранена и отправится, когда приложение подключится к аккаунту.');
+  U.rep = null;
+  if (rec && R.ctx?.d != null && AI && ['allergen', 'unsafe', 'offensive'].includes(R.why))
+    return sheet(`<h2 tabindex="-1">${tr('Жалоба принята')}</h2><p>${msg}</p><p>${tr('Заменить «{0}» на другое блюдо?', esc(rec.t))}</p>
+<div class="acts"><button class="btn pri" data-a="replace" data-d="${R.ctx.d}" data-t="${R.ctx.t}">${tr('Заменить блюдо')}</button><button class="btn" data-a="close">${tr('Не сейчас')}</button></div>`);
+  if (R.kind === 'chat') { chatSheet(); toast(msg); return; }
+  R.back(); toast(msg);
+};
+
 /* ---------- ассистент ---------- */
 function chatSheet() {
-  sheet(`<h2 tabindex="-1">${tr('Ассистент')}</h2><div class="chat" id="chat">${U.chat.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.show ?? m.content)}${m.done ? `<span class="done">${esc(m.done)}</span>` : ''}</div>`).join('')}</div>
-<form class="ask" data-form="askChat"><input id="ask-chat" placeholder="${tr('Напишите, что изменить в меню')}" aria-label="${tr('Сообщение ассистенту')}" autofocus><button class="btn g">${tr('Отправить')}</button></form>`);
+  sheet(`<h2 tabindex="-1">${tr('Ассистент')}</h2><div class="chat" id="chat">${U.chat.map((m, i) => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.show ?? m.content)}${m.done ? `<span class="done">${esc(m.done)}</span>` : ''}${m.role === 'assistant' && m.ai ? (m.flag ? `<span class="mflag">${ICON.flag}${tr('Жалоба отправлена')}</span>` : `<button class="mflag" data-a="reportMsg" data-i="${i}" aria-label="${tr('Пожаловаться на этот ответ')}" title="${tr('Пожаловаться на этот ответ')}">${ICON.flag}</button>`) : ''}</div>`).join('')}</div>
+<form class="ask" data-form="askChat"><input id="ask-chat" placeholder="${tr('Напишите, что изменить в меню')}" aria-label="${tr('Сообщение ассистенту')}" autofocus><button class="btn g">${tr('Отправить')}</button></form>
+<p class="sm mut" style="margin:8px 0 0">${tr('Ответы ИИ могут содержать ошибки. Неуместный или опасный ответ можно отметить флажком.')}</p>`);
   const p = $('.panel'); p.scrollTop = p.scrollHeight;
 }
 A.chat = () => chatSheet();
@@ -1476,7 +1557,7 @@ ${ctxTail()}`;
     if (Array.isArray(a?.pantry)) for (const x of a.pantry) { const p = PM[x?.i]; if (!p) continue; sn(); S.pantry[p.id] = { k: p.id, n: p.n, q: x.q == null ? null : toBase(p, x.q, x.u), u: p.u }; changed = true; done.push(tr('Дома: {0}', p.n)); }
   }
   const reply = String(res?.reply || tr('Готово.')).slice(0, 2000);
-  U.chat.push({ role: 'assistant', content: JSON.stringify(res).slice(0, 4000), show: reply, done: done.length ? tr('Изменения: {0}', done.join('; ')) : '' });
+  U.chat.push({ role: 'assistant', ai: true, content: JSON.stringify(res).slice(0, 4000), show: reply, done: done.length ? tr('Изменения: {0}', done.join('; ')) : '' });
   if (changed) { save('plan', 'state'); render(); }
   if (!$('#sheet').hidden) chatSheet();
   if (changed) toast(tr('Ассистент изменил меню'), true);

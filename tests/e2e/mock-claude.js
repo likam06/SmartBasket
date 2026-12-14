@@ -17,7 +17,7 @@
   const log = window.__log = [];
   async function respond(input) {
     const p = typeof input === 'string' ? input : input.map(x => x.content).join('\n---\n');
-    log.push(p.slice(0, 80));
+    log.push(p.slice(0, 80) + (p.includes('Перепиши шаги без этого') ? ' [retry]' : ''));
     if (Array.isArray(input)) return { reply: 'Заменил ужин в среду на более дешёвое блюдо.', actions: [{ replace: { d: 2, type: 'dinner', r: R('Чечевичный суп', [{ i: 'lentils', q: 250, u: 'g' }, { i: 'carrot', q: 1, u: 'pcs' }, { i: 'onion', q: 1, u: 'pcs' }], 2, 35) } }, { prices: { lentils: 30 } }] };
     if (p.startsWith('Ты — диетолог')) return JSON.parse(JSON.stringify(PLAN));
     if (p.includes('нарушают ограничения')) return { replace: [{ d: 2, type: 'lunch', r: R('Фасолевый суп', [{ i: 'beans', q: 250, u: 'g' }, { i: 'potato', q: 300, u: 'g' }, { i: 'carrot', q: 1, u: 'pcs' }], 4, 60) }], prices: { beans: 35 } };
@@ -26,6 +26,8 @@
       { r: R('Макароны по-флотски', [{ i: 'pasta', q: 300, u: 'g' }, { i: 'mince', q: 300, u: 'g' }, { i: 'onion', q: 1, u: 'pcs' }], 2, 25), why: 'Быстро и сытно' },
       { r: R('Сырники', [{ i: 'cottage', q: 400, u: 'g' }, { i: 'eggs', q: 1, u: 'pcs' }, { i: 'flour', q: 60, u: 'g' }], 2, 25), why: 'Должен быть отфильтрован (молочное)' },
       { r: R('Рагу из кабачков', [{ i: 'zucchini', q: 600, u: 'g' }, { i: 'carrot', q: 1, u: 'pcs' }, { i: 'tomato', q: 2, u: 'pcs' }], 2, 35), why: 'Сезонно и дёшево' }], prices: { mince: 85, zucchini: 15 } };
+    // у гречки в шагах «всплывает» яйцо: проверка шагов должна это поймать даже после повторного запроса
+    if (p.includes('пошаговый рецепт') && p.includes('«Гречка с луком»')) return { steps: ['Промойте гречку и залейте водой 1:2.', 'Обжарьте лук 5 минут на среднем огне.', 'Подавайте с жареным яйцом.'], tip: '' };
     if (p.includes('пошаговый рецепт')) return { steps: ['Нарежьте овощи кубиком 1 см.', 'Обжарьте лук 5 минут на среднем огне.', 'Добавьте остальное и тушите 20 минут.'], tip: 'Остатки храните в холодильнике до 2 дней.' };
     if (p.includes('замени ингредиент')) return { to: { i: 'chicken_thigh', q: 500, u: 'g' }, why: 'Бёдра дешевле филе и сочнее', price: 70 };
     if (p.includes('чек, ценники')) return { store: 'Linella', date: '2026-12-10', items: [{ i: 'potato', name: 'Картофель', price: 9.5, size: 1 }, { i: 'rice', name: 'Рис круглый 1кг', price: 24.9, size: 1, promo: true, reg: 29.9, until: '2026-12-20' }] };
