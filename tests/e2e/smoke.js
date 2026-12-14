@@ -1,4 +1,4 @@
-// Сквозная проверка SmartBasket в браузере (Playwright, ширина телефона 400 px).
+// Сквозная проверка Economly в браузере (Playwright, ширина телефона 400 px).
 // ИИ и база артефакта подменены (mock-claude.js, mock-db.js), каталог и фото берутся из seed/.
 // Запуск из корня репозитория: node tests/e2e/smoke.js   (скриншоты — в tests/e2e/out/)
 const { chromium } = require('playwright');

@@ -1,4 +1,4 @@
-/* SmartBasket — румынский и английский языки интерфейса.
+/* Economly — румынский и английский языки интерфейса.
    I18N.ro / I18N.en — те же ключи, что у I18N.ru в data.js.
    PNAMES — названия продуктов справочника.
    L10N — переводы строк интерфейса: ключ — русская строка из app.js ({0}, {1} — подстановки; формы множественного числа через «|»).
@@ -393,7 +393,7 @@ const TR = {
   'Удалить все данные': ['Șterge toate datele', 'Delete all data'],
   'Шаг {0} из {1}': ['Pasul {0} din {1}', 'Step {0} of {1}'],
   'Питаемся вкусно и в рамках бюджета': ['Mâncăm gustos și în limitele bugetului', 'Eat well and stay on budget'],
-  'Задайте бюджет и предпочтения — SmartBasket составит меню на неделю и покажет, что, где и почём купить.': ['Stabiliți bugetul și preferințele — SmartBasket va alcătui meniul pe săptămână și vă va arăta ce, unde și cu cât să cumpărați.', 'Set a budget and your preferences — SmartBasket will plan the week’s menu and show what to buy, where and for how much.'],
+  'Задайте бюджет и предпочтения — Economly составит меню на неделю и покажет, что, где и почём купить.': ['Stabiliți bugetul și preferințele — Economly va alcătui meniul pe săptămână și vă va arăta ce, unde și cu cât să cumpărați.', 'Set a budget and your preferences — Economly will plan the week’s menu and show what to buy, where and for how much.'],
   'Отдельная регистрация не нужна: профиль сохранится приватно в вашем аккаунте Claude.': ['Nu e nevoie de înregistrare separată: profilul se va salva privat în contul dvs. Claude.', 'No separate sign-up needed: your profile is saved privately in your Claude account.'],
   'Профиль сохранится в этом браузере.': ['Profilul se va salva în acest browser.', 'Your profile will be saved in this browser.'],
   'Подключаю хранилище аккаунта…': ['Conectez spațiul de stocare al contului…', 'Connecting to account storage…'],
@@ -539,7 +539,7 @@ const TR = {
   'Цена': ['Preț', 'Price'],
   'Источник цены': ['Sursa prețului', 'Price source'],
   'Куплено': ['Cumpărat', 'Bought'],
-  'Загружаю SmartBasket…': ['Se încarcă SmartBasket…', 'Loading SmartBasket…'],
+  'Загружаю Economly…': ['Se încarcă Economly…', 'Loading Economly…'],
   'Разделы': ['Secțiuni', 'Sections'],
   'Главная': ['Acasă', 'Home'],
   'План': ['Plan', 'Plan'],

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SmartBasket: читает акции Kaufland Moldova с официальной страницы предложений.
+"""Economly: читает акции Kaufland Moldova с официальной страницы предложений.
 Данные берутся из структурированного блока страницы (window.SSR → offerData), с датами действия акций.
 Печатает JSON: {"source","fetched","offers":[{id,title,subtitle,unit,price,old,discount,base,from,to,card,category}]}
 Запуск: python3 -I kaufland.py > offers.json   (или: python3 -I kaufland.py saved_page.html)"""
@@ -8,7 +8,7 @@ import html, json, re, sys, datetime, urllib.request
 URL = "https://www.kaufland.md/ro/oferte/prezentare-generala-oferte.html"
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (SmartBasket price monitor)", "Accept-Language": "ro"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Economly price monitor)", "Accept-Language": "ro"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read().decode("utf-8", "ignore")
 
