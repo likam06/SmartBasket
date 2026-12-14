@@ -105,7 +105,7 @@ async function russianLeft(pg, scope) {
     await pg.click('button[data-a=genSheet] >> nth=0'); await pg.waitForTimeout(200);
     check(!(await russianLeft(pg, '#sheet')).length, 'ro: окно нового меню без русского текста', await russianLeft(pg, '#sheet'));
     await pg.click('button[data-a=gen]'); await pg.waitForTimeout(2000);
-    await tour('ro', { home: 'Bugetul săptămânal', plan: 'Planul de mese', list: 'Cumpărături', stores: 'Magazine și prețuri', profile: 'Limba interfeței' });
+    await tour('ro', { home: 'Rămas pentru săptămână', plan: 'Planul de mese', list: 'Cumpărături', stores: 'Magazine și prețuri', profile: 'Limba interfeței' });
 
     // рецепт: подпись фото, КБЖУ, стоимость
     await pg.evaluate(() => { location.hash = '#plan'; }); await pg.waitForTimeout(200);
@@ -135,7 +135,7 @@ async function russianLeft(pg, scope) {
     check(JSON.stringify(tabs) === JSON.stringify(['Home', 'Plan', 'Shopping', 'Stores', 'Profile']), 'en: нижнее меню', tabs);
     const prof2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('smartbasket.v1')).state);
     check(prof2.settings.lang === 'en' && prof2.profile.lang === 'en' && prof2.profile.city === 'Chișinău', 'en: язык сохранён, язык рецептов следует за интерфейсом', [prof2.settings.lang, prof2.profile.lang, prof2.profile.city]);
-    await tour('en', { home: 'Weekly budget', plan: 'Meal plan', list: 'Shopping', stores: 'Stores and prices', profile: 'Interface language' });
+    await tour('en', { home: 'Left this week', plan: 'Meal plan', list: 'Shopping', stores: 'Stores and prices', profile: 'Interface language' });
     await pg.evaluate(() => { location.hash = '#list'; }); await pg.waitForTimeout(200);
     await pg.click('[data-a=item] >> nth=0'); await sheetCheck('en', 'item');
     await pg.evaluate(() => { location.hash = '#stores'; }); await pg.waitForTimeout(200);

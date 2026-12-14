@@ -854,36 +854,52 @@ function suggestions(over) {
   out.push(tile('', `data-a="pantryIdeas" ${off}`, ICON.box, tr('Рецепты из того, что есть'), n ? tr('Продуктов дома: {0}', n) : tr('Отметьте продукты дома в разделе «Покупки»')));
   return `<div class="sugg">${out.join('')}</div>`;
 }
+/* Главная: блюдо дня крупно, остальные приёмы пищи — строками */
+function homeMeals(d) {
+  let feat = false;
+  return S.plan.meals.map(t => {
+    const { r, left, err, from } = slotR(d, t);
+    if (!r) return `<div class="mini empty-slot"><div class="mc-img">${pic(null)}</div><div><p class="k">${MT[t]}</p><h3>${err ? tr('Блюдо убрано') : tr('Блюдо не выбрано')}</h3></div>${AI ? `<button class="btn sm" data-a="replace" data-d="${d}" data-t="${t}">${tr('Подобрать блюдо')}</button>` : '<span></span>'}</div>`;
+    const rd = left ? from.split('-') : [d, t], go = `data-a="recipe" data-d="${rd[0]}" data-t="${rd[1]}"`, again = left ? null : firstSame(d, t, r);
+    const k = `${MT[t]} · ${left ? tr('Из остатков') : `${r.min} ${tr('мин')}`} · ${num(kcal1(r))} ${tr('ккал')}${again != null ? ` <span class="rep">· ${tr('готовим снова, как в {0}', DS[again])}</span>` : ''}`;
+    const pp = left ? `<div class="prc"><b>0 ${cur()}</b><span>${tr('без доп. затрат')}</span></div>`
+      : `<div class="prc"><b>${money(rCost(r).c / Math.max(1, r.serv))}</b><span>${tr('за порцию')}</span></div>`;
+    const title = `<h3><button class="mc-t" ${go} aria-label="${tr('Рецепт: {0}', esc(r.t))}">${esc(r.t)}</button></h3>`;
+    if (!feat && !left) { feat = true; return `<article class="feat"><button class="mc-img" ${go} tabindex="-1" aria-hidden="true">${pic(r)}</button><div class="fr"><div><p class="k">${k}</p>${title}</div>${pp}</div></article>`; }
+    return `<article class="mini"><button class="mc-img" ${go} tabindex="-1" aria-hidden="true">${pic(r)}</button><div><p class="k">${k}</p>${title}</div>${pp}</article>`;
+  }).join('');
+}
 V.home = () => {
   const p = S.profile, { L, R } = calc(), B = +p.budget || 0, tot = S.plan ? R.total : 0, sp = spent(L, R), left = B - sp, over = tot - B;
   const nBuy = L.filter(it => it.buy > 0).length, nEst = L.filter(it => it.buy > 0 && R.pick[it.k]?.est).length;
-  const d = U.day;
+  const d = U.day, td = S.plan ? daysBetween(S.plan.start, today()) : -1;
   const dayCosts = S.plan ? [...Array(7)].map((_, dd) => { let c = 0; for (const t of S.plan.meals) { const s = S.plan.days[dd].m[t]; if (s?.r) c += rCost(s.r).c; } return c; }) : [];
   const mxd = Math.max(1, ...dayCosts);
   const myKeys = new Set(L.map(it => it.k));
   const al = [...catAlerts(), ...S.alerts].sort((a, b) => (myKeys.has(b.k) - myKeys.has(a.k))).slice(0, 8);
   return `<div class="wrap">
 <div class="hello"><p class="eyebrow">${fmtD(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>${p.name ? tr('Привет, {0}!', esc(p.name)) : tr('Привет!')}</h1></div>
-<section class="card budget" aria-label="${tr('Недельный бюджет')}">
-<p class="bt"><span>${tr('Недельный бюджет')}</span><b>${money(B)}</b></p>
-<p class="big"><em>${tr('Осталось')}</em>${num(Math.round(left))}<small>${cur()}</small></p>
+<section class="bud" aria-label="${tr('Недельный бюджет')}">
+<p class="lbl">${tr('Осталось на неделю')}</p>
+<p class="big${left < 0 ? ' over' : ''}">${num(Math.round(left))}<small>${tr('{0} из {1}', cur(), num(B))}</small></p>
 <div class="meter" role="img" aria-label="${tr('Корзина {0} и потрачено {1} из {2}', Math.round(tot), Math.round(sp), B)}"><i class="${over > 0 ? 'm-over' : 'm-plan'}" style="width:${B ? Math.min(100, tot / B * 100) : 0}%"></i><i class="m-sp" style="width:${B ? Math.min(100, sp / B * 100) : 0}%"></i></div>
-<div class="bstats"><div><span><i></i>${tr('Корзина по плану')}</span><b>${money(tot)}</b></div><div><span><i class="sp"></i>${tr('Потрачено')}</span><b>${money(sp)}</b></div></div>
+<div class="bstats"><div><span>${tr('Потрачено')}</span><b>${money(sp)}</b></div><div><span>${tr('Корзина по плану')}</span><b>${money(tot)}</b></div><div><span>${over > 0 ? tr('Перерасход') : tr('Запас')}</span><b${over > 0 ? ' class="over"' : ''}>${money(Math.abs(over))}</b></div></div>
 ${!S.plan ? `<button class="btn pri wide" data-a="genSheet">${ICON.spark}${tr('Составить меню на неделю')}</button>`
     : `<div class="bfoot">${over > 0 ? `<span class="status over">${ICON.warn}${tr('Корзина больше бюджета на {0}', money(over))}</span>` : `<span class="status">${ICON.ok}${tr('Укладываемся в бюджет, запас {0}', money(-over))}</span>`}
-<div class="row">${over > 0 && AI ? `<button class="btn pri sm" data-a="optimize">${tr('Уложить в бюджет')}</button>` : ''}<a class="btn soft sm" href="#list">${tr('Список покупок')} · ${nBuy}</a></div></div>`}
+<span class="row">${over > 0 && AI ? `<button class="btn pri sm" data-a="optimize">${tr('Уложить в бюджет')}</button>` : ''}<a class="golink" href="#list">${tr('Список покупок')} · ${nBuy} →</a></span></div>`}
 </section>
 ${aiNote()}
-${S.plan ? `<div class="shead"><h2>${tr('Меню на неделю')}</h2><a href="#plan">${tr('Весь план')} →</a></div>
-${dayStrip(S.plan, d)}${dayNutr(d)}
-<div class="rail">${S.plan.meals.map(t => mealCard(d, t, false)).join('')}</div>` : ''}
-<div class="shead"><h2>${tr('Умные подсказки')}</h2></div>
+${S.plan ? `<div class="shead"><h2>${d === td ? tr('Сегодня') : DAYS[d]}</h2><a href="#plan">${tr('Вся неделя')} →</a></div>
+${dayStrip(S.plan, d)}
+${homeMeals(d)}
+${dayNutr(d)}` : ''}
+<div class="shead"><h2>${tr('Можно лучше')}</h2></div>
 ${suggestions(over)}
-${S.plan ? `<h2>${tr('Стоимость блюд по дням')}</h2><div class="card"><div class="bars">${dayCosts.map((c, dd) => `<div class="bar ${dd === d ? 'cur' : ''}"><span>${DS[dd]}</span><div class="track"><i style="width:${c / mxd * 100}%"></i></div><b>${money(c)}</b></div>`).join('')}</div>
-<p class="sm mut" style="margin:12px 0 0">${nBuy ? tr('Цены подтверждены для {0} из {1} товаров списка, остальные — оценка ИИ.', nBuy - nEst, nBuy) + ' ' : ''}<a href="#stores">${tr('Каталог цен и разница по магазинам')}</a></p></div>`
-    : `<h2>${tr('Как это работает')}</h2><div class="card"><div class="bars steps-how">${[tr('Профиль, бюджет и магазины — готово'), tr('ИИ составляет меню на 7 дней под бюджет и ограничения'), tr('Список покупок собирается сам: с учётом того, что есть дома'), tr('Цены из чеков, ценников и каталогов сравниваются по магазинам')].map((s, i) => `<div class="bar ${i === 0 ? 'cur' : ''}"><span>${i + 1}</span><div class="sm">${s}</div><b></b></div>`).join('')}</div></div>`}
+${S.plan ? `<h2>${tr('Стоимость блюд по дням')}</h2><div class="bars">${dayCosts.map((c, dd) => `<div class="bar ${dd === d ? 'cur' : ''}"><span>${DS[dd]}</span><div class="track"><i style="width:${c / mxd * 100}%"></i></div><b>${money(c)}</b></div>`).join('')}</div>
+<p class="sm mut" style="margin:14px 0 0">${nBuy ? tr('Цены подтверждены для {0} из {1} товаров списка, остальные — оценка ИИ.', nBuy - nEst, nBuy) + ' ' : ''}<a href="#stores">${tr('Каталог цен и разница по магазинам')}</a></p>`
+    : `<h2>${tr('Как это работает')}</h2><div class="bars steps-how">${[tr('Профиль, бюджет и магазины — готово'), tr('ИИ составляет меню на 7 дней под бюджет и ограничения'), tr('Список покупок собирается сам: с учётом того, что есть дома'), tr('Цены из чеков, ценников и каталогов сравниваются по магазинам')].map((s, i) => `<div class="bar ${i === 0 ? 'cur' : ''}"><span>${i + 1}</span><div class="sm">${s}</div><b></b></div>`).join('')}</div>`}
 <h2>${tr('Ассистент')}</h2>
-<div class="card assist"><form class="ask" data-form="askHome"><input id="ask-home" placeholder="${tr('Например: замени ужин в среду на что-нибудь дешевле')}" aria-label="${tr('Сообщение ассистенту')}" ${AI ? '' : 'disabled'}><button class="btn g" ${AI ? '' : 'disabled'}>${tr('Спросить')}</button></form>
+<div class="assist"><form class="ask" data-form="askHome"><input id="ask-home" placeholder="${tr('Например: замени ужин в среду на что-нибудь дешевле')}" aria-label="${tr('Сообщение ассистенту')}" ${AI ? '' : 'disabled'}><button class="btn g" ${AI ? '' : 'disabled'}>${tr('Спросить')}</button></form>
 <div class="chips">${[tr('Замени ужин в среду на что-нибудь дешевле'), tr('Сделай вторник вегетарианским'), tr('Что приготовить из остатков?')].map(s => `<button class="chip" data-a="askChip" data-q="${esc(s)}" ${AI ? '' : 'disabled'}>${esc(s)}</button>`).join('')}</div>
 ${U.chat.length ? `<p style="margin:0"><button class="btn sm" data-a="chat">${tr('Открыть переписку ({0})', U.chat.length)}</button></p>` : ''}</div>
 <h2>${tr('Акции и изменения цен')}</h2>
