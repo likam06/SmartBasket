@@ -99,7 +99,34 @@ let S = DEF();
 const U = { onb: 0, draft: null, day: 0, seg: 'list', chat: [], busy: null, undo: [], opts: null, optCtx: null, rev: null, pending: null, notes: '', tbl: 'list' };
 let AI = null, AIimg = null, AItools = false, DL = null, col = null, cloud = 'connecting', DB = null, UID = null;
 /* Общие данные (только чтение): каталог цен магазинов, который обновляет служебный ИИ‑агент, и библиотека фото блюд */
-let CAT = {}, CATMETA = null, CATSTATE = 'loading', PHOTOS = [], PHM = {};
+let CAT = {}, CATMETA = null, CATSTATE = 'loading', PHOTOS = [], PHM = {}, CATID = {};
+/* Владелец приложения: видит раздел «Управление». ASSETS — загрузка файлов (есть только у владельца и редакторов) */
+let OWNER = false, ASSETS = null;
+/* Настройки интерфейса для всех пользователей (config/app): акцентный цвет, объявление на главной,
+   магазины и варианты бюджета по странам. Их меняет владелец в разделе «Управление» */
+let CFG = null;
+const COUNTRIES0 = clone(COUNTRIES), ACC0 = '#245C46';
+function setAccent(ac) {
+  const st = document.documentElement.style;
+  if (ac) { st.setProperty('--pri', `light-dark(${ac}, color-mix(in srgb, ${ac} 45%, #ffffff))`); st.setProperty('--pri-l', `light-dark(color-mix(in srgb, ${ac} 11%, #ffffff), color-mix(in srgb, ${ac} 22%, #121413))`); }
+  else { st.removeProperty('--pri'); st.removeProperty('--pri-l'); }
+}
+function applyConfig(c) {
+  CFG = c && typeof c === 'object' ? c : null;
+  for (const [k, d] of Object.entries(COUNTRIES0)) {
+    const o = CFG?.countries?.[k] || {};
+    const b = Array.isArray(o.budgets) ? o.budgets.map(Number).filter(x => x > 0 && x < 1e6).slice(0, 6) : [];
+    const st = Array.isArray(o.stores) ? o.stores.map(x => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 20) : null;
+    COUNTRIES[k].budgets = b.length >= 2 ? b : d.budgets.slice();
+    COUNTRIES[k].stores = st && (st.length || !d.stores.length) ? st : d.stores.slice();
+  }
+  setAccent(/^#[0-9a-f]{6}$/i.test(CFG?.accent || '') ? CFG.accent : null);
+}
+function cfgNotice() {
+  const n = CFG?.notice; if (!n || (n.until && n.until < today())) return '';
+  const t = String(n[LANG] || n.ru || '').trim();
+  return t ? `<p class="note g">${esc(t)}</p>` : '';
+}
 const VT = document.documentElement.getAttribute('data-theme');
 
 function norm() {
@@ -153,6 +180,8 @@ async function connect() {
   let db = null, user = null;
   try { [db, user] = await Promise.all([cl.use('db'), cl.use('user')]); } catch {}
   if (db) loadShared(db); else { CATSTATE = Object.keys(CAT).length ? 'cache' : 'none'; render(); }
+  try { OWNER = !!(await user?.isOwner?.()); } catch { OWNER = false; }
+  if (OWNER) { try { ASSETS = await cl.use('assets'); } catch { ASSETS = null; } render(); }
   let id = null; try { id = user ? await user.id() : null; } catch {}
   if (!db || !id) { cloud = 'local'; syncLabel(); return; }
   DB = db; UID = id; flushReports();
@@ -187,19 +216,21 @@ function setShared(cats, meta, lib) {
   PHM = Object.fromEntries(PHOTOS.map(p => [p.id, p]));
 }
 function localShared() {
-  try { const o = JSON.parse(localStorage.getItem(LKC) || 'null'); if (o) setShared(o.cat, o.meta, o.lib); } catch {}
+  try { const o = JSON.parse(localStorage.getItem(LKC) || 'null'); if (o) { setShared(o.cat, o.meta, o.lib); CATID = o.ids || {}; applyConfig(o.cfg); } } catch {}
 }
+function cacheShared() { try { localStorage.setItem(LKC, JSON.stringify({ cat: Object.values(CAT), ids: CATID, meta: CATMETA, lib: { items: PHOTOS }, cfg: CFG })); } catch {} }
 async function loadShared(db) {
   const tm = setTimeout(() => { if (CATSTATE === 'loading') { CATSTATE = 'slow'; render(); } }, 10000);
   try {
-    const [cs, ps] = await Promise.all([db.collection('catalog').get(), db.doc('photos/library').get()]);
+    const [cs, ps, cf] = await Promise.all([db.collection('catalog').get(), db.doc('photos/library').get(), db.doc('config/app').get().catch(() => null)]);
     clearTimeout(tm);
     if (cs.empty && cs.metadata?.fromCache) { CATSTATE = Object.keys(CAT).length ? 'cache' : 'none'; render(); return; }
     const docs = cs.docs.map(d => ({ id: d.id, v: clone(d.data()) }));
     const lib = ps.exists ? clone(ps.data()) : (ps.metadata?.fromCache ? { items: PHOTOS } : null);
     setShared(docs.filter(d => d.id !== '_meta').map(d => d.v), docs.find(d => d.id === '_meta')?.v, lib);
-    CATSTATE = 'ok';
-    try { localStorage.setItem(LKC, JSON.stringify({ cat: Object.values(CAT), meta: CATMETA, lib: { items: PHOTOS } })); } catch {}
+    CATID = Object.fromEntries(docs.filter(d => d.id !== '_meta' && typeof d.v?.store === 'string').map(d => [d.v.store.slice(0, 40), d.id]));
+    if (cf && !cf.metadata?.fromCache) applyConfig(cf.exists ? clone(cf.data()) : null);
+    CATSTATE = 'ok'; cacheShared();
   } catch { clearTimeout(tm); CATSTATE = Object.keys(CAT).length ? 'cache' : 'none'; }
   render();
 }
@@ -879,9 +910,10 @@ V.home = () => {
   const al = [...catAlerts(), ...S.alerts].sort((a, b) => (myKeys.has(b.k) - myKeys.has(a.k))).slice(0, 8);
   return `<div class="wrap">
 <div class="hello"><p class="eyebrow">${fmtD(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>${p.name ? tr('Привет, {0}!', esc(p.name)) : tr('Привет!')}</h1></div>
+${cfgNotice()}
 <section class="bud" aria-label="${tr('Недельный бюджет')}">
 <p class="lbl">${tr('Осталось на неделю')}</p>
-<p class="big${left < 0 ? ' over' : ''}">${num(Math.round(left))}<small>${tr('{0} из {1}', cur(), num(B))}</small></p>
+<p class="big${left < 0 ? ' over' : ''}">${num(Math.round(left)).replace(/\s/g, '<i class="ts"></i>')}<small>${tr('{0} из {1}', cur(), num(B))}</small></p>
 <div class="meter" role="img" aria-label="${tr('Корзина {0} и потрачено {1} из {2}', Math.round(tot), Math.round(sp), B)}"><i class="${over > 0 ? 'm-over' : 'm-plan'}" style="width:${B ? Math.min(100, tot / B * 100) : 0}%"></i><i class="m-sp" style="width:${B ? Math.min(100, sp / B * 100) : 0}%"></i></div>
 <div class="bstats"><div><span>${tr('Потрачено')}</span><b>${money(sp)}</b></div><div><span>${tr('Корзина по плану')}</span><b>${money(tot)}</b></div><div><span>${over > 0 ? tr('Перерасход') : tr('Запас')}</span><b${over > 0 ? ' class="over"' : ''}>${money(Math.abs(over))}</b></div></div>
 ${!S.plan ? `<button class="btn pri wide" data-a="genSheet">${ICON.spark}${tr('Составить меню на неделю')}</button>`
@@ -1090,7 +1122,9 @@ V.profile = () => {
 <label class="f"><span>${tr('Язык рецептов и ответов ИИ')}</span><select id="p-lang" data-f="profile.lang">${LANGS.map(k => `<option value="${k}" ${k === (p.lang || LANG) ? 'selected' : ''}>${I18N.ru.langs[k]}</option>`).join('')}</select></label>
 <label class="f"><span>${tr('Тема')}</span><select id="p-theme" data-f="settings.theme"><option value="system" ${S.settings.theme === 'system' ? 'selected' : ''}>${tr('Как в системе')}</option><option value="light" ${S.settings.theme === 'light' ? 'selected' : ''}>${tr('Светлая')}</option><option value="dark" ${S.settings.theme === 'dark' ? 'selected' : ''}>${tr('Тёмная')}</option></select></label></div>
 <p class="sm mut">${tr('Уже составленные меню и рецепты остаются на том языке, на котором их написал ИИ; новые будут на выбранном языке.')}</p>
-<div class="row" style="margin:10px 0 14px"><button class="btn" data-a="exportData">${tr('Копировать мои данные (JSON)')}</button><button class="btn hot" data-a="resetAsk">${tr('Удалить все данные')}</button></div></section></div>`;
+<div class="row" style="margin:10px 0 14px"><button class="btn" data-a="exportData">${tr('Копировать мои данные (JSON)')}</button><button class="btn hot" data-a="resetAsk">${tr('Удалить все данные')}</button></div></section>
+${OWNER ? `<section class="psec"><h2>${tr('Управление приложением')}</h2><p class="sm mut">${tr('Фото блюд, цены магазинов, жалобы на ответы ИИ и настройки интерфейса для всех пользователей. Этот раздел видите только вы.')}</p>
+<p><a class="btn" href="#admin">${tr('Открыть управление')}</a></p></section>` : ''}</div>`;
 };
 
 /* ---------- онбординг ---------- */
@@ -1651,6 +1685,269 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('click', e => { if (!e.target.closest('#lang') && $('#lang')?.classList.contains('open')) langMenu(false); }, true);
 window.addEventListener('hashchange', () => { $('#view').scrollTop = 0; render(); });
+
+/* ---------- раздел «Управление» (только владелец приложения) ----------
+   Фото блюд, общий каталог цен, жалобы на ответы ИИ и настройки интерфейса для всех пользователей.
+   Раздел показывается только владельцу артефакта (user.isOwner()); записывать в catalog, photos, config
+   и moderation правила базы тоже разрешают только владельцу. Тексты раздела только на русском:
+   им пользуется один человек — владелец. */
+const ADM = { tab: 'photos', store: null, reps: null, done: {}, repShow: 'new', loading: false, err: null, cfgDraft: null };
+const ADM_TABS = [['photos', 'Фото блюд'], ['prices', 'Цены'], ['reports', 'Жалобы'], ['ui', 'Интерфейс']];
+const okUrl = s => !s || /^https:\/\/\S+$/.test(s);
+const errText = e => e?.code === 'permission_denied' ? 'нет прав на запись' : (e?.message || String(e || 'ошибка'));
+const slugId = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '') || 's' + uid();
+/* Прочитать свежую версию документа перед записью: копия из кэша могла устареть */
+async function freshDoc(path) {
+  const sn = await DB.doc(path).get();
+  if (sn.metadata?.fromCache) throw new Error('нет связи с базой, попробуйте ещё раз');
+  return sn.exists ? clone(sn.data()) : null;
+}
+async function libWrite(fn) {
+  const cur = (await freshDoc('photos/library')) || { items: [] };
+  cur.items = fn(Array.isArray(cur.items) ? cur.items : []).slice(0, 500); cur.updated = today();
+  await DB.doc('photos/library').set(cur);
+  setShared(Object.values(CAT), CATMETA, cur); cacheShared();
+}
+async function catWrite(store, fn) {
+  const id = CATID[store] || slugId(store), cur = (await freshDoc('catalog/' + id)) || { store, country: S.profile?.country || 'MD', method: 'Цены, введённые владельцем приложения', items: {} };
+  cur.items = fn(cur.items && typeof cur.items === 'object' ? cur.items : {}); cur.updated = today();
+  await DB.doc('catalog/' + id).set(cur);
+  CATID[store] = id; CAT[store] = cur; cacheShared();
+}
+/* Большие фото с телефона уменьшаются до 1600 px по длинной стороне */
+async function shrink(f) {
+  try {
+    const bm = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(bm.width, bm.height));
+    if (k === 1 && f.size < 1.5e6) return f;
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b || f), 'image/jpeg', .85));
+  } catch { return f; }
+}
+/* «свёкла, свинина / говядина» → ['beet', ['pork', 'beef']] */
+function parseNeed(s) {
+  const idx = {}; for (const x of P) { idx[x.ru.toLowerCase()] = x.id; idx[x.n.toLowerCase()] = x.id; idx[x.id] = x.id; }
+  /* «свинина» → «Свинина (лопатка, окорок)»: начало названия, если подходит ровно один продукт */
+  const pfx = n => { const m = [...new Set(P.filter(x => [x.ru, x.n].some(v => v.toLowerCase().startsWith(n))).map(x => x.id))]; return m.length === 1 ? m[0] : null; };
+  const bad = [], need = [];
+  /* запятые внутри скобок — часть названия: «Зелень (укроп, петрушка)» */
+  for (const part of String(s).split(/,(?![^()]*\))/).map(x => x.trim()).filter(Boolean)) {
+    const g = part.split('/').map(x => x.trim().toLowerCase()).filter(Boolean).map(n => idx[n] || pfx(n) || (bad.push(n), null)).filter(Boolean);
+    if (g.length) need.push(g.length === 1 ? g[0] : g);
+  }
+  return { need, bad };
+}
+const needText = need => (Array.isArray(need) ? need : []).map(g => (Array.isArray(g) ? g : [g]).map(id => PM[id]?.ru || id).join(' / ')).join(', ');
+
+V.admin = () => {
+  if (!OWNER) return `<div class="wrap"><h1>Управление</h1><p class="mut">Этот раздел доступен только владельцу приложения.</p><p><a class="btn" href="#home">${tr('Главная')}</a></p></div>`;
+  const nNew = ADM.reps ? ADM.reps.filter(r => !ADM.done[r.key]).length : 0;
+  const body = { photos: admPhotos, prices: admPrices, reports: admReports, ui: admUI }[ADM.tab] || admPhotos;
+  return `<div class="wrap adm"><a class="golink sm" href="#profile">← ${tr('Профиль')}</a>
+<h1 style="margin-top:16px">Управление</h1><p class="mut">Раздел видите только вы. Изменения здесь сразу видят все пользователи приложения.</p>
+<div class="seg" role="tablist">${ADM_TABS.map(([k, n]) => `<button role="tab" data-a="admTab" data-v="${k}" aria-selected="${ADM.tab === k}" aria-pressed="${ADM.tab === k}">${n}${k === 'reports' && nNew ? ` · ${nNew}` : ''}</button>`).join('')}</div>
+${body()}</div>`;
+};
+A.admTab = d => { ADM.tab = d.v; render(); };
+
+/* фото блюд */
+function admPhotos() {
+  return `<div class="row" style="margin:0 0 12px"><button class="btn pri" data-a="admPhAdd" ${ASSETS ? '' : 'disabled'}>Добавить фото</button></div>
+${ASSETS ? '' : '<p class="note">Загрузка файлов здесь недоступна: откройте приложение на claude.ai под аккаунтом владельца.</p>'}
+<p class="sm mut">В библиотеке ${PHOTOS.length} фото. ИИ подбирает их к блюдам по названию, описанию и обязательным продуктам. Отмечайте, что есть на фото: фото с мясом, рыбой, яйцами и т. п. не показывается тем, кому эти продукты нельзя.</p>
+<ul class="admlist">${PHOTOS.map(p => `<li><span class="mc-img"><span class="ph"><img src="${esc(p.u)}" alt="" loading="lazy"></span></span><div><b>${esc(p.t)}</b><span class="sm mut">${esc(p.d || '')}</span>
+<span class="sm mut">${p.by ? 'Фото: ' + esc(p.by) : 'Автор не указан'}${(p.tg || []).length ? ' · ' + p.tg.map(t => esc(TAGN[t] || t)).join(', ') : ''}</span></div>
+<div class="acts"><button class="btn sm" data-a="admPhEdit" data-id="${esc(p.id)}">Изменить</button><button class="btn sm hot" data-a="admPhDel" data-id="${esc(p.id)}">Удалить</button></div></li>`).join('')}</ul>`;
+}
+function phForm(p) {
+  const isNew = !p; p = p || { t: '', d: '', k: [], tg: [], by: '', pg: '', need: [] };
+  return `<h2 tabindex="-1">${isNew ? 'Новое фото блюда' : 'Фото: ' + esc(p.t)}</h2>
+${isNew ? '<label class="f"><span>Файл с фото (большие фото уменьшаются до 1600 px)</span><input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp"></label>'
+    : `<div class="rc-img" style="margin:0 0 18px"><span class="ph"><img src="${esc(p.u)}" alt=""></span></div>`}
+<label class="f"><span>Блюдо</span><input id="ph-t" maxlength="60" value="${esc(p.t)}" placeholder="Например: Голубцы"></label>
+<label class="f"><span>Что видно на фото</span><textarea id="ph-d" rows="2" maxlength="200" placeholder="Например: голубцы в томатном соусе со сметаной">${esc(p.d)}</textarea></label>
+<label class="f"><span>Другие названия блюда через запятую</span><input id="ph-k" maxlength="200" value="${esc((p.k || []).join(', '))}" placeholder="голубцы, сарма"></label>
+<div class="f"><span class="lbl">Что есть на фото (для аллергий и ограничений)</span><div class="chips">${Object.keys(TAGN).map(t => `<button class="chip" data-a="phTag" data-v="${t}" aria-pressed="${(p.tg || []).includes(t)}">${esc(TAGN[t])}</button>`).join('')}</div></div>
+<label class="f"><span>Обязательные продукты через запятую, «или» — через /</span><input id="ph-need" maxlength="300" value="${esc(needText(p.need))}" placeholder="капуста белокочанная, свинина / говядина"></label>
+<div class="grid2"><label class="f"><span>Автор фото</span><input id="ph-by" maxlength="80" value="${esc(p.by)}" placeholder="Имя фотографа"></label>
+<label class="f"><span>Страница фото</span><input id="ph-pg" maxlength="300" value="${esc(p.pg)}" placeholder="https://www.pexels.com/photo/…"></label></div>
+<p class="sm mut">Берите свои фото или фото со свободной лицензией (например, Pexels). Автор показывается мелким шрифтом внизу фото.</p>
+<div class="acts"><button class="btn pri" data-a="admPhSave" data-id="${isNew ? '' : esc(p.id)}">${isNew ? 'Загрузить' : 'Сохранить'}</button><button class="btn" data-a="close">${tr('Отмена')}</button></div>`;
+}
+A.admPhAdd = () => sheet(phForm(null));
+A.admPhEdit = d => { const p = PHM[d.id]; if (p) sheet(phForm(p)); };
+A.phTag = (d, el) => el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true');
+A.admPhSave = async (d, btn) => {
+  const t = $('#ph-t').value.trim(); if (!t) return toast('Укажите название блюда');
+  const { need, bad } = parseNeed($('#ph-need').value); if (bad.length) return toast('Не нашёл продукты: ' + bad.join(', '));
+  const pg = $('#ph-pg').value.trim(); if (!okUrl(pg)) return toast('Ссылка должна начинаться с https://');
+  const f = d.id ? null : $('#ph-file').files?.[0];
+  if (!d.id && !f) return toast('Выберите файл с фото');
+  const fields = { t, d: $('#ph-d').value.trim(), k: [...new Set($('#ph-k').value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean))].slice(0, 8),
+    tg: $$('#sheetBody [data-a=phTag][aria-pressed=true]').map(b => b.dataset.v), by: $('#ph-by').value.trim(), pg, need };
+  const label = btn.textContent; btn.disabled = true; btn.textContent = d.id ? 'Сохраняю…' : 'Загружаю…';
+  try {
+    let item = null;
+    if (f) { const up = await ASSETS.upload(await shrink(f)); item = { id: 'up' + uid(), u: '/_blob/' + up.id, ok: 'owner', ...fields }; }
+    await libWrite(items => item ? [item, ...items] : items.map(x => x.id === d.id ? { ...x, ...fields } : x));
+    closeSheet(); toast(item ? 'Фото добавлено в библиотеку' : 'Фото сохранено'); render();
+  } catch (e) { btn.disabled = false; btn.textContent = label; toast('Не удалось сохранить: ' + errText(e)); }
+};
+A.admPhDel = d => {
+  const p = PHM[d.id]; if (!p) return;
+  sheet(`<h2 tabindex="-1">Удалить фото «${esc(p.t)}»?</h2><p>Фото пропадёт у всех пользователей. У блюд, к которым оно было подобрано, появится заглушка.</p>
+<div class="acts"><button class="btn hot" data-a="admPhDelOk" data-id="${esc(p.id)}">Удалить</button><button class="btn" data-a="close">${tr('Отмена')}</button></div>`);
+};
+A.admPhDelOk = async (d, btn) => {
+  const p = PHM[d.id]; if (!p) return; btn.disabled = true;
+  try {
+    await libWrite(items => items.filter(x => x.id !== d.id));
+    if (ASSETS) try { await ASSETS.delete(p.u.split('/').pop()); } catch {}
+    closeSheet(); toast('Фото удалено'); render();
+  } catch (e) { btn.disabled = false; toast('Не удалось удалить: ' + errText(e)); }
+};
+
+/* цены магазинов */
+function admPrices() {
+  const stores = [...new Set([...Object.keys(CAT), ...C().stores, ...S.stores])];
+  const st = ADM.store = stores.includes(ADM.store) ? ADM.store : (Object.keys(CAT)[0] || stores[0]);
+  const doc = CAT[st], cu = COUNTRIES[doc?.country]?.cur || cur(), runs = (CATMETA?.runs || []).slice(0, 5);
+  const items = Object.entries(doc?.items || {}).sort(([a], [b]) => lcmp(PM[a]?.n || a, PM[b]?.n || b));
+  return `<h2 style="margin-top:0">Отчёты агента цен</h2>
+${CATMETA ? `<p class="sm mut">Расписание: ${esc(CATMETA.schedule || '—')} · последний запуск ${esc(CATMETA.updated || '—')}</p>
+<ul class="admrep">${runs.map(r => `<li><p class="k">${esc(r.date)} · ${Object.entries(r.stores || {}).map(([s, n]) => esc(s) + ': ' + (+n || 0)).join(', ')}</p><p class="sm">${esc(r.note || '')}</p></li>`).join('')}</ul>` : '<p class="mut">Агент ещё не запускался.</p>'}
+<h2>Цены в каталоге</h2>
+<div class="chips" style="margin:0 0 14px">${stores.map(s => `<button class="chip" data-a="admStore" data-v="${esc(s)}" aria-pressed="${s === st}">${esc(s)}${CAT[s] ? ` · ${Object.keys(CAT[s].items || {}).length}` : ''}</button>`).join('')}</div>
+<p class="sm mut">${doc ? `Обновлено ${esc(doc.updated || '—')}.` : 'Для этого магазина в каталоге пока нет цен.'} Цены, которые вы вводите здесь, видят все пользователи. Агент их не удаляет и заменяет только более свежей ценой с официального сайта магазина.</p>
+<div class="row" style="margin:0 0 12px"><button class="btn pri" data-a="admPrAdd">Добавить цену</button></div>
+<ul class="admpr">${items.map(([k, e]) => `<li><div><b>${esc(PM[k]?.n || k)}</b><span class="sm mut">${esc(e.name || '')}</span><span class="sm mut">${esc(e.date || '')}${e.by === 'owner' ? ' · введено вами' : ' · агент'}</span></div>
+<div class="li-p"><b>${num(e.price, 2)} ${esc(cu)}</b><span class="sm mut">за ${num(e.size, 3)} ${esc(UN[PM[k]?.u] || '')}</span>${e.promo ? `<span class="badge b-promo">акция${e.until ? ' до ' + esc(fmtD(e.until)) : ''}</span>` : ''}</div>
+<div class="acts"><button class="btn sm" data-a="admPrEdit" data-k="${esc(k)}">Изменить</button><button class="btn sm hot" data-a="admPrDel" data-k="${esc(k)}">Удалить</button></div></li>`).join('')}</ul>`;
+}
+function prForm(k, e) {
+  const isNew = !k; e = e || { price: '', size: '', promo: false, name: '', url: '' };
+  return `<h2 tabindex="-1">${isNew ? 'Новая цена' : esc(PM[k]?.n || k)} · ${esc(ADM.store)}</h2>
+${isNew ? `<label class="f"><span>Продукт</span><select id="pr-k">${prodOpts(null)}</select></label>` : ''}
+<div class="grid2"><label class="f"><span>Цена</span><input id="pr-price" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(e.price)}"></label>
+<label class="f"><span>За сколько: кг, л или штук</span><input id="pr-size" type="number" inputmode="decimal" step="0.001" min="0" value="${esc(e.size)}" placeholder="например 0.9"></label></div>
+<label class="f"><span>Название у магазина и фасовка</span><input id="pr-name" maxlength="120" value="${esc(e.name)}"></label>
+<label class="inl"><input type="checkbox" id="pr-promo" ${e.promo ? 'checked' : ''}> Акция</label>
+<div class="grid2"><label class="f"><span>Цена без акции</span><input id="pr-reg" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(e.reg ?? '')}"></label>
+<label class="f"><span>Акция до</span><input id="pr-until" type="date" value="${esc(e.until || '')}"></label></div>
+<label class="f"><span>Где проверить цену</span><input id="pr-url" maxlength="300" value="${esc(e.url || '')}" placeholder="https://…"></label>
+<div class="acts"><button class="btn pri" data-a="admPrSave" data-k="${esc(k || '')}">Сохранить</button><button class="btn" data-a="close">${tr('Отмена')}</button></div>`;
+}
+A.admStore = d => { ADM.store = d.v; render(); };
+A.admPrAdd = () => sheet(prForm(null));
+A.admPrEdit = d => { const e = CAT[ADM.store]?.items?.[d.k]; if (e) sheet(prForm(d.k, e)); };
+A.admPrSave = async (d, btn) => {
+  const k = d.k || $('#pr-k').value; if (!PM[k]) return toast('Выберите продукт');
+  const price = +$('#pr-price').value, size = +$('#pr-size').value;
+  if (!(price > 0) || !(size > 0)) return toast('Укажите цену и количество больше нуля');
+  const url = $('#pr-url').value.trim(); if (!okUrl(url)) return toast('Ссылка должна начинаться с https://');
+  const promo = $('#pr-promo').checked, reg = +$('#pr-reg').value, until = $('#pr-until').value;
+  if (promo && until && until < today()) return toast('Дата окончания акции уже прошла');
+  const old = d.k ? CAT[ADM.store]?.items?.[d.k] : null;
+  const e = { price: Math.round(price * 100) / 100, size, promo, ...(promo && reg > 0 ? { reg: Math.round(reg * 100) / 100 } : {}), ...(promo && old?.from ? { from: old.from } : {}), ...(promo && until ? { until } : {}),
+    name: $('#pr-name').value.trim(), ...(url ? { url } : {}), date: today(), src: 'вручную', by: 'owner' };
+  btn.disabled = true;
+  try { await catWrite(ADM.store, items => ({ ...items, [k]: e })); closeSheet(); toast('Цена сохранена'); render(); }
+  catch (err) { btn.disabled = false; toast('Не удалось сохранить: ' + errText(err)); }
+};
+A.admPrDel = async (d, btn) => {
+  btn.disabled = true;
+  try { await catWrite(ADM.store, items => { const o = { ...items }; delete o[d.k]; return o; }); toast('Цена удалена из каталога'); render(); }
+  catch (err) { btn.disabled = false; toast('Не удалось удалить: ' + errText(err)); }
+};
+
+/* жалобы на ответы ИИ */
+async function admLoadReps() {
+  ADM.loading = true; ADM.err = null;
+  try {
+    const [cs, ms] = await Promise.all([DB.collection('reports').get(), DB.doc('moderation/reports').get()]);
+    ADM.done = ms.exists ? (clone(ms.data()).done || {}) : {};
+    const out = [];
+    for (const d of cs.docs) for (const it of (d.data()?.items || [])) if (it && it.id) out.push({ ...clone(it), u: d.id, key: d.id + ':' + it.id });
+    ADM.reps = out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  } catch (e) { ADM.err = errText(e); ADM.reps = ADM.reps || []; }
+  ADM.loading = false;
+  if (location.hash === '#admin') render();
+}
+function admReports() {
+  if (!ADM.reps) { if (!ADM.loading && DB) admLoadReps(); return `<p class="mut">${DB ? 'Загружаю жалобы…' : 'Нет связи с базой приложения.'}</p>`; }
+  const nNew = ADM.reps.filter(r => !ADM.done[r.key]).length, L = ADM.reps.filter(r => (ADM.repShow === 'new') === !ADM.done[r.key]);
+  const body = r => r.content?.ing ? `<ul>${r.content.ing.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${(r.content.steps || []).length ? `<ol>${r.content.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${r.content.tip ? `<p>${esc(r.content.tip)}</p>` : ''}`
+    : `<p style="white-space:pre-wrap">${esc(r.content?.text || '')}</p>`;
+  return `<div class="row" style="justify-content:space-between;margin:0 0 8px"><div class="seg"><button data-a="admRepShow" data-v="new" aria-pressed="${ADM.repShow === 'new'}">Новые · ${nNew}</button><button data-a="admRepShow" data-v="done" aria-pressed="${ADM.repShow === 'done'}">Разобранные · ${ADM.reps.length - nNew}</button></div>
+<button class="btn sm" data-a="admRepLoad">Обновить</button></div>
+${ADM.err ? `<p class="note bad">Не удалось загрузить жалобы: ${esc(ADM.err)}</p>` : ''}
+<p class="sm mut">Жалобы приходят без имени и профиля: только ответ ИИ, причина и комментарий. Номер пользователя нужен, чтобы видеть повторные жалобы от одного человека.</p>
+${L.length ? `<ul class="admrep">${L.map(r => `<li><p class="k">${esc(fmtD(String(r.at).slice(0, 10)))} · ${r.kind === 'recipe' ? 'рецепт' : 'ответ ассистента'} · язык ${esc(r.rlang || r.lang || '—')} · пользователь ${hash(r.u).toString(36).slice(0, 5)}</p>
+<h3>${esc(WHYN[r.why]?.() || r.why)}</h3><p><b>${esc(r.content?.t || 'Ответ ассистента')}</b>${r.note ? ` — «${esc(r.note)}»` : ''}</p>
+${r.restrictions?.length ? `<p class="sm mut">Ограничения пользователя: ${r.restrictions.map(t => esc(TAGN[t] || t)).join(', ')}</p>` : ''}
+<details><summary class="sm">Что ответил ИИ</summary><div class="sm">${body(r)}</div></details>
+<div class="acts"><button class="btn sm" data-a="admRepDone" data-k="${esc(r.key)}">${ADM.done[r.key] ? 'Вернуть в новые' : 'Разобрано'}</button></div></li>`).join('')}</ul>`
+    : `<p class="mut">${ADM.repShow === 'new' ? 'Новых жалоб нет.' : 'Разобранных жалоб пока нет.'}</p>`}`;
+}
+A.admRepShow = d => { ADM.repShow = d.v; render(); };
+A.admRepLoad = () => { if (DB && !ADM.loading) { admLoadReps(); render(); } };
+A.admRepDone = async (d, btn) => {
+  btn.disabled = true;
+  try {
+    const m = (await freshDoc('moderation/reports')) || {}, done = m.done || {}, keys = new Set(ADM.reps.map(r => r.key));
+    if (done[d.k]) delete done[d.k]; else done[d.k] = today();
+    for (const k of Object.keys(done)) if (!keys.has(k)) delete done[k];
+    await DB.doc('moderation/reports').set({ done, updated: today() }); ADM.done = done; render();
+  } catch (e) { btn.disabled = false; toast('Не удалось сохранить: ' + errText(e)); }
+};
+
+/* настройки интерфейса для всех пользователей: config/app */
+function admUI() {
+  const c = ADM.cfgDraft || (ADM.cfgDraft = clone(CFG) || {}), ac = c.accent || ACC0;
+  return `<h2 style="margin-top:0">Акцентный цвет</h2>
+<p class="sm mut">Цвет цен, состояния «в бюджете» и отметки текущего раздела. В тёмной теме берётся светлый оттенок этого цвета.</p>
+<div class="row"><input type="color" id="cfg-accent" value="${esc(ac)}" data-c="cfgAccent" aria-label="Акцентный цвет"><span class="n sm" id="cfg-ac">${esc(ac)}</span><button class="btn sm" data-a="cfgAccentReset">Исходный зелёный</button></div>
+<h2>Объявление на главной</h2>
+<p class="sm mut">Короткий текст над бюджетом у всех пользователей. Если для языка текста нет, показывается русский. Пустые поля — объявления нет.</p>
+${LANGS.map(l => `<label class="f"><span>${I18N.ru.langs[l]}</span><textarea id="cfg-n-${l}" rows="2" maxlength="300">${esc(c.notice?.[l] || '')}</textarea></label>`).join('')}
+<label class="f" style="max-width:260px"><span>Показывать до (необязательно)</span><input type="date" id="cfg-until" value="${esc(c.notice?.until || '')}"></label>
+<h2>Магазины и бюджеты по странам</h2>
+<p class="sm mut">Что предлагается при регистрации и в профиле. Пользователь всё равно может добавить свой магазин и ввести любую сумму.</p>
+${Object.entries(COUNTRIES0).map(([k, d]) => { const o = c.countries?.[k] || {}; return `<div class="psec"><h3 style="margin:0 0 12px">${esc(d.n)} · ${esc(d.cur)}</h3>
+<label class="f"><span>Магазины через запятую</span><textarea id="cfg-s-${k}" rows="2">${esc((o.stores || d.stores).join(', '))}</textarea></label>
+<label class="f"><span>Варианты бюджета на неделю через запятую</span><input id="cfg-b-${k}" value="${esc((o.budgets || d.budgets).join(', '))}"></label></div>`; }).join('')}
+<div class="acts" style="margin-top:20px"><button class="btn pri" data-a="cfgSave">Сохранить для всех</button><button class="btn" data-a="cfgReset">Вернуть исходные настройки</button></div>`;
+}
+A.cfgAccent = (d, el) => { ADM.cfgDraft.accent = el.value; setAccent(el.value); $('#cfg-ac').textContent = el.value; };
+A.cfgAccentReset = () => { ADM.cfgDraft.accent = null; setAccent(null); $('#cfg-accent').value = ACC0; $('#cfg-ac').textContent = ACC0; };
+A.cfgSave = async (d, btn) => {
+  const c = {}, ac = ADM.cfgDraft?.accent;
+  if (/^#[0-9a-f]{6}$/i.test(ac || '') && ac.toLowerCase() !== ACC0.toLowerCase()) c.accent = ac.toLowerCase();
+  const n = {}; for (const l of LANGS) { const t = $('#cfg-n-' + l).value.trim().slice(0, 300); if (t) n[l] = t; }
+  const until = $('#cfg-until').value; if (Object.keys(n).length) c.notice = { ...n, ...(until ? { until } : {}) };
+  const cs = {};
+  for (const [k, df] of Object.entries(COUNTRIES0)) {
+    const stores = [...new Set($('#cfg-s-' + k).value.split(',').map(s => s.trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
+    const budgets = [...new Set($('#cfg-b-' + k).value.split(/[,;]/).map(s => +s.replace(/\s/g, '')).filter(x => x > 0 && x < 1e6))].sort((a, b) => a - b).slice(0, 6);
+    if (budgets.length < 2) return toast(`${df.n}: нужно хотя бы два варианта бюджета`);
+    if (df.stores.length && !stores.length) return toast(`${df.n}: нужен хотя бы один магазин`);
+    const o = {};
+    if (stores.join('|') !== df.stores.join('|')) o.stores = stores;
+    if (budgets.join('|') !== df.budgets.join('|')) o.budgets = budgets;
+    if (Object.keys(o).length) cs[k] = o;
+  }
+  if (Object.keys(cs).length) c.countries = cs;
+  c.updated = today(); btn.disabled = true;
+  try { await DB.doc('config/app').set(c); applyConfig(c); cacheShared(); ADM.cfgDraft = null; toast('Сохранено: изменения видят все пользователи'); render(); }
+  catch (e) { btn.disabled = false; toast('Не удалось сохранить: ' + errText(e)); }
+};
+A.cfgReset = () => sheet(`<h2 tabindex="-1">Вернуть исходные настройки?</h2><p>Акцентный цвет, объявление, магазины и бюджеты станут такими, как были при запуске приложения.</p>
+<div class="acts"><button class="btn hot" data-a="cfgResetOk">Вернуть</button><button class="btn" data-a="close">${tr('Отмена')}</button></div>`);
+A.cfgResetOk = async (d, btn) => {
+  btn.disabled = true;
+  try { await DB.doc('config/app').set({ updated: today() }); applyConfig(null); cacheShared(); ADM.cfgDraft = null; closeSheet(); toast('Настройки возвращены к исходным'); render(); }
+  catch (e) { btn.disabled = false; toast('Не удалось сохранить: ' + errText(e)); }
+};
 
 /* ---------- запуск ---------- */
 localLoad(); localShared(); norm(); U.day = dayIdx(); render();

@@ -12,5 +12,15 @@
     })
   };
   const prev = window.claude.use;
-  window.claude = { use: async n => n === 'db' ? db : n === 'user' ? { id: async () => 'u1' } : prev(n) };
+  // владелец приложения — если в localStorage стоит __owner (так тест раздела «Управление» входит как владелец)
+  const owner = () => localStorage.getItem('__owner') === '1';
+  const user = { id: async () => 'u1', isOwner: async () => owner() };
+  // загрузка файлов: записывает id в __assets, чтобы тест видел загрузку и удаление
+  const list = () => JSON.parse(localStorage.getItem('__assets') || '[]');
+  const assets = {
+    upload: async b => { const id = 'a' + Date.now().toString(16); localStorage.setItem('__assets', JSON.stringify([...list(), { id, size: b.size, type: b.type }])); return { id, url: '/_blob/' + id, sizeBytes: b.size, contentType: b.type }; },
+    delete: async id => localStorage.setItem('__assets', JSON.stringify(list().filter(x => x.id !== id))),
+    list: async () => ({ assets: list(), usage: {} })
+  };
+  window.claude = { use: async n => n === 'db' ? db : n === 'user' ? user : n === 'assets' ? (owner() ? assets : null) : prev(n) };
 })();

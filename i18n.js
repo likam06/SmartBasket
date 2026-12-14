@@ -575,6 +575,11 @@ const TR = {
   'Вся неделя': ['Toată săptămâna', 'Whole week'],
   'за порцию': ['per porție', 'per serving'],
   'Можно лучше': ['Se poate mai bine', 'Room to improve'],
+  /* профиль владельца: ссылка на раздел «Управление» */
+  'Управление приложением': ['Administrarea aplicației', 'App management'],
+  'Фото блюд, цены магазинов, жалобы на ответы ИИ и настройки интерфейса для всех пользователей. Этот раздел видите только вы.': ['Fotografii de feluri, prețuri din magazine, reclamații la răspunsurile AI și setările interfeței pentru toți utilizatorii. Doar dumneavoastră vedeți această secțiune.', 'Dish photos, store prices, reports on AI answers and interface settings for all users. Only you can see this section.'],
+  'Открыть управление': ['Deschide administrarea', 'Open management'],
+  'Цены, введённые владельцем приложения': ['Prețuri introduse de proprietarul aplicației', 'Prices entered by the app owner'],
   'Из остатков': ['Din resturi', 'Leftovers'],
   'Использовать остатки': ['Folosiți resturile', 'Use up leftovers'],
   'Блюда из того, что осталось после готовки': ['Feluri din ce a rămas după gătit', 'Dishes from what is left after cooking'],
